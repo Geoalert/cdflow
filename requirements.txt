@@ -1,0 +1,8 @@
+numpy
+opencv-python-headless
+pillow
+shapely>=2
+rasterio
+scikit-learn
+torch
+torchvision

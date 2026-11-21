@@ -1,0 +1,10 @@
+{
+  "db": {
+    "rules": [
+      {"path": "annotations", "read": "admin", "write": "admin"},
+      {"path": "annotations/{self}", "read": "interact", "write": "interact"}
+    ]
+  },
+  "downloads": true,
+  "user": {"scopes": ["profile"]}
+}

@@ -1,0 +1,625 @@
+<title>Talgar Construction Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: candidate list | 2025 vs 2026 pair | decision panel. Keyboard-first verification of new construction. */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --ink:#16181d; --muted:#5d6470; --line:#dde0e6;
+  --accent:#b0127a; --accent-soft:#f8e3f0;
+  --c-new:#1f7a3a; --c-cons:#2f6fb3; --c-ext:#3c9a55; --c-plot:#b7791f; --c-none:#9b2c2c; --c-unk:#6b7280;
+  --font-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#1a1d23; --ink:#e8eaee; --muted:#9aa1ad; --line:#2c3038;
+    --accent:#ef5fb8; --accent-soft:#3a1c30;
+    --c-new:#4cc373; --c-cons:#6aa6e8; --c-ext:#a6d68f; --c-plot:#e0a64a; --c-none:#ee7b7b; --c-unk:#9aa1ad;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111317; --surface:#1a1d23; --ink:#e8eaee; --muted:#9aa1ad; --line:#2c3038;
+  --accent:#ef5fb8; --accent-soft:#3a1c30;
+  --c-new:#4cc373; --c-cons:#6aa6e8; --c-ext:#a6d68f; --c-plot:#e0a64a; --c-none:#ee7b7b; --c-unk:#9aa1ad;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);display:flex;flex-direction:column;padding-left:max(0px, env(safe-area-inset-left, 0px));padding-right:max(0px, env(safe-area-inset-right, 0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible, textarea:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;font-weight:600;margin:0;text-wrap:balance}
+header .sub{color:var(--muted);font-size:13px}
+.progress{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.prog{display:grid;gap:3px;min-width:150px}
+.prog .lbl{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.sync{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.sync.ok{color:var(--c-new);border-color:currentColor}
+.sync.warn{color:var(--c-plot);border-color:currentColor}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 320px}
+@media (max-width: 1150px){ main{grid-template-columns:210px minmax(0,1fr) 280px} }
+@media (max-width: 880px){ main{grid-template-columns:1fr;overflow:auto} .list{max-height:260px} }
+
+.list{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:4px;padding:10px 10px 6px}
+.tabs button{flex:1;border:1px solid var(--line);background:transparent;border-radius:6px;padding:6px 4px;font-size:12px}
+.tabs button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.filters{display:flex;gap:4px;padding:0 10px 8px}
+.filters button{border:none;background:transparent;font-size:12px;color:var(--muted);padding:2px 6px;border-radius:4px}
+.filters button[aria-pressed="true"]{color:var(--ink);background:var(--bg)}
+.rows{overflow:auto;flex:1;min-height:0;padding:0 6px 10px}
+.row{display:grid;grid-template-columns:28px 80px 1fr;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px}
+.row:hover{background:var(--bg)}
+.row.cur{border-color:var(--accent);background:var(--accent-soft)}
+.row .th{width:80px;height:40px;border-radius:4px;display:block;background-repeat:no-repeat}
+.row .n{font-size:12px;color:var(--muted);text-align:right}
+.row .meta{display:grid;gap:2px;min-width:0}
+.row .meta small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid currentColor;justify-self:start;white-space:nowrap}
+.pill.todo{color:var(--muted);border-style:dashed;font-weight:400}
+
+.viewer{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;min-width:0;overflow:auto}
+.vhead{width:100%;max-width:880px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.vhead h2{margin:0;font-size:16px;font-weight:600}
+.vhead .coords{color:var(--muted);font-size:12px}
+.pair{width:100%;max-width:880px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair.flip{grid-template-columns:1fr;max-width:560px}
+.pane{display:grid;gap:4px;min-width:0}
+.pane .cap{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.pane .cap b{color:var(--ink);font-weight:600}
+.frame{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:8px;background:#000;border:1px solid var(--line)}
+.zoomer{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .15s ease}
+.frame.zoom .zoomer{transform:scale(2)}
+@media (prefers-reduced-motion: reduce){ .zoomer{transition:none} }
+.zoomer .img{position:absolute;inset:0;background-repeat:no-repeat}
+.zoomer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tag{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font:600 12px var(--font-mono);padding:2px 7px;border-radius:4px}
+.scale{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font:11px var(--font-mono);padding:3px 6px;border-radius:4px;display:flex;align-items:center;gap:6px}
+.scale i{display:inline-block;height:3px;background:#fff}
+.vbar{width:100%;max-width:880px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px}
+.btn:hover{border-color:var(--muted)}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.vbar .spacer{flex:1}
+.vbar a{color:var(--accent);font-size:13px}
+kbd{font:11px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted);background:var(--bg)}
+.legend{font-size:12px;color:var(--muted);line-height:1.5;max-width:880px;width:100%}
+
+.panel{border-left:1px solid var(--line);background:var(--surface);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:18px}
+.panel h3{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.choices{display:grid;gap:6px}
+.choice{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 10px}
+.choice .sw{width:14px;height:14px;border-radius:3px;background:var(--c)}
+.choice strong{font-weight:500;display:block}
+.choice small{color:var(--muted);font-size:12px;display:block;line-height:1.3}
+.choice:hover{border-color:var(--c)}
+.choice[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 4px 0 0 var(--c);background:var(--bg)}
+textarea{width:100%;min-height:56px;resize:vertical;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);color:var(--ink);font:13px var(--font-body)}
+.who{font-size:12px;color:var(--muted);margin-top:6px;min-height:1em}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.src{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;display:grid;gap:4px}
+.src.hidden-call{color:var(--muted);border-style:dashed}
+.locator{width:100%;aspect-ratio:1;max-width:260px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.exports{display:flex;flex-wrap:wrap;gap:6px}
+.msg{font-size:12px;color:var(--muted);min-height:1em}
+.opts{display:flex;align-items:center;gap:8px;font-size:13px}
+.field{display:grid;gap:4px;font-size:13px}
+.field input[type=text]{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);color:var(--ink);font:13px var(--font-body);width:100%}
+.note-box{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;display:grid;gap:6px}
+.note-box.warn{border-color:var(--c-plot)}
+.ann{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ann:last-child{border-bottom:none}
+.ann small{color:var(--muted)}
+.linkbtn{border:none;background:none;color:var(--accent);padding:0;font-size:12px}
+.votes{display:flex;flex-wrap:wrap;gap:4px}
+.vote{font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid currentColor;font-weight:600}
+.dis{color:var(--c-plot);font-weight:600;font-size:11px}
+input[type=file]{font-size:12px;max-width:100%}
+</style>
+
+<header>
+  <div>
+    <h1>Talgar construction check</h1>
+    <div class="sub">Was this built between May 2025 and March 2026? Compare the two dates and pick one class.</div>
+  </div>
+  <div class="progress">
+    <div class="prog"><div class="lbl"><span>Candidates</span><span class="mono" id="pA">0 / 0</span></div><div class="bar"><i id="bA"></i></div></div>
+    <div class="prog"><div class="lbl"><span>Random from the rest</span><span class="mono" id="pB">0 / 0</span></div><div class="bar"><i id="bB"></i></div></div>
+    <span class="sync" id="sync">Saving on this browser only</span>
+  </div>
+</header>
+
+<main>
+  <section class="list" aria-label="Candidates">
+    <div class="tabs" role="group" aria-label="Queue">
+      <button id="tabA" aria-pressed="true">Candidates</button>
+      <button id="tabB" aria-pressed="false">Random sample</button>
+    </div>
+    <div class="filters" role="group" aria-label="Show">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="todo" aria-pressed="false">To do</button>
+      <button data-f="done" aria-pressed="false">Done</button>
+      <button data-f="dis" aria-pressed="false" id="fDis" hidden>Disagree</button>
+    </div>
+    <div class="filters" role="group" aria-label="Order">
+      <button data-s="rank" aria-pressed="true">Default order</button>
+      <button data-s="area" aria-pressed="false">Largest first</button>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="viewer" aria-label="Imagery">
+    <div class="vhead">
+      <h2 id="title">Loading candidates…</h2>
+      <span class="coords mono" id="coords"></span>
+    </div>
+    <div class="pair" id="pair">
+      <div class="pane" id="paneA">
+        <div class="cap"><b>Before</b><span class="mono" id="dA"></span></div>
+        <div class="frame" id="frA"><div class="zoomer"><div class="img" id="imA"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxA" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag" id="tagA">2025</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
+      </div>
+      <div class="pane" id="paneB">
+        <div class="cap"><b>After</b><span class="mono" id="dB"></span></div>
+        <div class="frame" id="frB"><div class="zoomer"><div class="img" id="imB"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxB" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag">2026</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
+      </div>
+    </div>
+    <div class="vbar">
+      <button class="btn" id="prev">← Previous</button>
+      <button class="btn" id="next">Next →</button>
+      <button class="btn" id="zoomBtn" aria-pressed="false">Zoom 2× <kbd>Z</kbd></button>
+      <button class="btn" id="flipBtn" aria-pressed="false">One frame <kbd>F</kbd></button>
+      <button class="btn" id="boxBtn" aria-pressed="true">Box <kbd>B</kbd></button>
+      <span class="spacer"></span>
+      <a id="gmaps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+    <div class="legend" id="legend">Each view covers 139 × 139 m, north up. The dashed box is where the change was flagged; judge the building inside it. In one-frame mode, hold <kbd>Space</kbd> to see 2025.</div>
+  </section>
+
+  <aside class="panel" aria-label="Decision">
+    <div>
+      <h3>What changed in the box?</h3>
+      <div class="choices" id="choices"></div>
+      <div class="opts" style="margin-top:10px">
+        <input type="checkbox" id="auto" checked>
+        <label for="auto">Move to the next candidate after choosing</label>
+      </div>
+    </div>
+    <div>
+      <h3><label for="note">Note</label></h3>
+      <textarea id="note" placeholder="Optional: what you saw, why it's hard"></textarea>
+      <div class="who" id="who"></div>
+    </div>
+    <div><div class="src" id="src"></div></div>
+    <div>
+      <h3>Details</h3>
+      <dl class="facts">
+        <dt>Detector score</dt><dd class="mono" id="fSc"></dd>
+        <dt>2025 image</dt><dd class="mono" id="fA"></dd>
+        <dt>2026 image</dt><dd class="mono" id="fB"></dd>
+        <dt>Box area</dt><dd class="mono" id="fAr"></dd>
+        <dt>ID</dt><dd class="mono" id="fId"></dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Where in Talgar</h3>
+      <svg class="locator" id="loc" viewBox="0 0 200 200" role="img" aria-label="Candidate locations in Talgar"></svg>
+    </div>
+    <div>
+      <h3>Your labels</h3>
+      <div class="note-box" id="saveBox"></div>
+      <div class="field" style="margin-top:10px">
+        <label for="myName">Your name, written into exported files</label>
+        <input type="text" id="myName" maxlength="60" placeholder="e.g. Aigerim, team B">
+      </div>
+      <div class="exports" style="margin-top:10px">
+        <button class="btn" id="dlMine">Export my labels</button>
+        <button class="btn" id="cpMine">Copy as CSV</button>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="loadMine">Load a labels file into my labels (to continue on another device)</label>
+        <input type="file" id="loadMine" accept=".json,.csv,application/json,text/csv">
+      </div>
+      <div class="msg" id="exMsg"></div>
+    </div>
+    <div id="adminBox" hidden>
+      <h3>Collect and merge</h3>
+      <div class="note-box" id="sumBox"></div>
+      <div class="opts" style="margin-top:10px">
+        <input type="checkbox" id="review">
+        <label for="review">Show everyone's labels (review mode)</label>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="impFiles">Add labels files from people without access</label>
+        <input type="file" id="impFiles" multiple accept=".json,.csv,application/json,text/csv">
+      </div>
+      <div id="impPreview" class="msg"></div>
+      <div id="annList" style="margin-top:8px"></div>
+      <div class="exports" style="margin-top:10px">
+        <button class="btn" id="dlMergedGeo">Merged GeoJSON (training set)</button>
+        <button class="btn" id="dlMergedCsv">Merged CSV</button>
+        <button class="btn" id="dlLong">All labels, one row each</button>
+      </div>
+      <div class="msg" id="admMsg"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  const CLASSES = [
+    {k:'new',   key:'1', name:'New building',          hint:'Roofed building that was not there in 2025', c:'--c-new',  bld:1, any:1},
+    {k:'cons',  key:'2', name:'Under construction',    hint:'Foundation, walls or frame, no roof yet',    c:'--c-cons', bld:0, any:1},
+    {k:'ext',   key:'3', name:'Extension or new floor',hint:'Existing building grew',                     c:'--c-ext',  bld:1, any:1},
+    {k:'plot',  key:'4', name:'Cleared plot / earthworks', hint:'Ground prepared, nothing built yet',     c:'--c-plot', bld:0, any:1},
+    {k:'none',  key:'5', name:'No new construction',   hint:'Existed in 2025, hidden by trees, re-roof, snow, greenhouse, vehicles', c:'--c-none', bld:0, any:0},
+    {k:'unknown', key:'6', name:"Can't tell",          hint:'Shadow, snow, too ambiguous',               c:'--c-unk',  bld:null, any:null},
+  ];
+  const BY = Object.fromEntries(CLASSES.map(c=>[c.k,c]));
+  const SRC_NAMES = {detector:'Change detector (roof 2026, no roof 2025)', mapflow:'Mapflow few-shot (building in 2026, none in 2025)'};
+  const GSD = 0.4345, SPAN = 320;
+  const LS_KEY = 'talgar-construction-v1';
+
+  const TOOL = 'talgar-construction-check', TOOL_V = 1;
+  let points = [], byKey = {}, labels = {}, names = {};
+  let queue = 'A', filter = 'all', sortBy = 'rank', curKey = null, zoom = false, flip = false, showBox = true, peek = false;
+  let db = null, userCap = null, myId = null, canWrite = true, isAdmin = false, shared = false, review = false;
+  let others = {};            // docId -> {kind:'user'|'import', name, labels}
+  let me = {id:null, name:''}; // this browser's annotator identity
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+  function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function lsLoad(){ return lsGet(LS_KEY, {}); }
+  function lsSave(){ lsSet(LS_KEY, labels); }
+  function setSync(text, cls){ const s=$('sync'); s.textContent=text; s.className='sync'+(cls?' '+cls:''); renderSaveBox(); }
+  function cleanRec(v){
+    if (!v || typeof v !== 'object' || !BY[v.label]) return null;
+    return {label:v.label, note:String(v.note||'').slice(0,300), at: typeof v.at==='string' ? v.at.slice(0,40) : null};
+  }
+  function cleanMap(m){ const out={}; if (m && typeof m==='object') for (const k in m){ if (byKey[k]){ const r=cleanRec(m[k]); if (r) out[k]=r; } } return out; }
+
+  // One document per person: annotations/<their id> = {name, labels:{key:{label,note,at}}}.
+  // Writes are coalesced and sent one at a time.
+  let writing = false, dirty = false, wTimer = null;
+  function scheduleWrite(){ if (!shared || !canWrite) return; dirty = true; clearTimeout(wTimer); wTimer = setTimeout(flush, 600); }
+  async function flush(){
+    if (writing || !dirty) return; writing = true; dirty = false;
+    try{ await db.doc('annotations/'+myId).set({name: me.name||'', labels, updated: new Date().toISOString()}); setSync('Saved to the shared copy','ok'); }
+    catch(e){
+      if (e && (e.code==='invalid_argument' || e.code==='permission_denied' || e.code==='not_granted')){ canWrite=false; shared=false; setSync('Saved in this browser only','warn'); }
+      else { dirty = true; setSync('Not saved yet, retrying…','warn'); setTimeout(flush, 1500+Math.random()*1000); }
+    }
+    writing = false; if (dirty) setTimeout(flush, 300);
+  }
+  function writeLabel(key, rec){
+    if (rec) labels[key] = rec; else delete labels[key];
+    lsSave(); renderAll(); scheduleWrite();
+  }
+  function mergeIn(map){ // newer label wins
+    let changed = 0;
+    for (const k in map){ const r = map[k], l = labels[k]; if (!l || (r.at && (!l.at || r.at > l.at))){ labels[k] = r; changed++; } }
+    return changed;
+  }
+
+  async function connect(){
+    try{ db = await window.claude?.use?.('db'); }catch(e){ db = null; }
+    try{ userCap = await window.claude?.use?.('user'); }catch(e){ userCap = null; }
+    if (userCap){
+      try{ myId = await userCap.id(); }catch(e){}
+      try{ const c = await userCap.can('data.write'); if (c === false) canWrite = false; }catch(e){}
+      try{ isAdmin = !!(await userCap.canEdit()); }catch(e){}
+    }
+    if (!db || !myId || !canWrite){ shared = false; setSync('Saved in this browser only','warn'); renderAdmin(); return; }
+    shared = true; setSync('Connecting…');
+    const timer = setTimeout(()=>setSync('Shared copy not reachable yet','warn'), 10000);
+    db.doc('annotations/'+myId).onSnapshot(snap=>{
+      clearTimeout(timer);
+      const v = snap.exists ? snap.data() : null;
+      const remote = cleanMap(v && v.labels);
+      const before = JSON.stringify(labels);
+      const local = labels; labels = remote; const n = mergeIn(local);
+      if (!me.name && v && typeof v.name==='string') { me.name = v.name.slice(0,60); $('myName').value = me.name; }
+      lsSave(); if (JSON.stringify(labels)!==before) renderAll();
+      if (n || !snap.exists) scheduleWrite(); else setSync('Saved to the shared copy','ok');
+    }, err=>{ clearTimeout(timer); shared=false; setSync('Saved in this browser only','warn'); });
+    if (isAdmin){
+      db.collection('annotations').onSnapshot(snap=>{
+        const next = {};
+        snap.docs.forEach(d=>{ if (d.id===myId) return; const v=d.data()||{};
+          next[d.id] = {kind: d.id.startsWith('imp-') ? 'import' : 'user', name: String(v.name||'').slice(0,60), labels: cleanMap(v.labels), importedAt: v.importedAt||null}; });
+        others = next; resolveNames(); renderAll(); renderAdmin();
+      }, ()=>{});
+    }
+    renderAdmin();
+  }
+
+  async function resolveNames(){
+    if (!userCap || !userCap.profiles) return;
+    const ids = Object.keys(others).filter(id=>others[id].kind==='user');
+    if (!ids.length) return;
+    try{ const ps = await userCap.profiles(ids); for (const id of ids) names[id] = (ps[id] && ps[id].name) || ''; renderAdmin(); }catch(e){}
+  }
+  function annName(id){ const o=others[id]; if (!o) return 'Someone'; return (o.kind==='user' ? (names[id] || o.name) : o.name) || (o.kind==='import' ? 'Imported file' : 'Someone'); }
+
+  function renderSaveBox(){
+    const box = $('saveBox'); if (!box) return;
+    const n = Object.keys(labels).length, nl = n===1 ? 'label' : 'labels';
+    if (shared){ box.className='note-box'; box.innerHTML = '<div><strong>'+n+'</strong> '+nl+', saved to the shared copy of this project.</div><div class="msg">Only you and the project owner see your labels.</div>'; }
+    else { box.className='note-box warn'; box.innerHTML = '<div><strong>'+n+'</strong> '+nl+', saved in this browser only.</div><div class="msg">You do not have write access to the shared copy. When you finish, press <b>Export my labels</b> and send the file to the project owner.</div>'; }
+  }
+
+  // ---------- merging ----------
+  function allAnnotators(){
+    const list = [{id: myId || 'me', name: 'You'+(me.name?' ('+me.name+')':''), kind:'me', labels}];
+    for (const id in others) list.push({id, name: annName(id), kind: others[id].kind, labels: others[id].labels});
+    return list;
+  }
+  function votesFor(key){
+    const v = {}; let n = 0;
+    for (const a of allAnnotators()){ const l = a.labels[key]; if (l){ v[l.label]=(v[l.label]||0)+1; n++; } }
+    return {v, n};
+  }
+  function consensus(key){
+    const {v, n} = votesFor(key); if (!n) return null;
+    const known = Object.entries(v).filter(([k])=>k!=='unknown').sort((a,b)=>b[1]-a[1]);
+    const nk = known.reduce((s,[,c])=>s+c,0);
+    if (!nk) return {label:'unknown', n, votes:v, agree:1, tie:false};
+    const tie = known.length>1 && known[0][1]===known[1][1];
+    return {label: tie ? 'tie' : known[0][0], n, votes:v, agree: known[0][1]/nk, tie};
+  }
+  // Chips are packed 30 to a sprite: each row is 2025 | 2026, 640 x 320 px.
+  const PER = 30;
+  function bg(el, p, side, w, h){
+    el.style.backgroundImage = "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')";
+    el.style.backgroundSize = (2*w)+'px '+(PER*h)+'px';
+    el.style.backgroundPosition = (side ? -w : 0)+'px '+(-p.row*h)+'px';
+  }
+  function inQueue(q){
+    const l = points.filter(p=>p.queue===q);
+    return sortBy==='area' ? l.slice().sort((a,b)=>(b.area_m2||0)-(a.area_m2||0)) : l;
+  }
+  const areaTxt = p => p.area_m2!=null ? '~'+(Math.max(50, Math.round(p.area_m2/50)*50)).toLocaleString('en-US')+' m²' : '';
+  function visible(){ return inQueue(queue).filter(p=> filter==='all' ? true : filter==='done' ? !!labels[p.key] : filter==='dis' ? (()=>{ const c=consensus(p.key); return c && c.n>1 && (c.tie || c.agree<1); })() : !labels[p.key]); }
+  function cur(){ return points.find(p=>p.key===curKey); }
+
+  function renderProgress(){
+    for (const q of ['A','B']){
+      const all = inQueue(q), done = all.filter(p=>labels[p.key]).length;
+      $('p'+q).textContent = done+' / '+all.length;
+      $('b'+q).style.width = (all.length? 100*done/all.length : 0)+'%';
+    }
+  }
+  function pill(l){
+    if (!l) return '<span class="pill todo">to do</span>';
+    const c = BY[l.label]; return '<span class="pill" style="color:var('+c.c+')">'+esc(c.name)+'</span>';
+  }
+  function votePills(key){
+    const c = consensus(key); if (!c) return '<span class="pill todo">no labels</span>';
+    return '<span class="votes">'+Object.entries(c.votes).map(([k,n])=>'<span class="vote" style="color:var('+BY[k].c+')">'+n+'× '+esc(BY[k].name.split(' ')[0])+'</span>').join('')+((c.tie||c.agree<1)?'<span class="dis">disagree</span>':'')+'</span>';
+  }
+  function renderList(){
+    const list = visible(), all = inQueue(queue);
+    $('rows').innerHTML = list.map(p=>{
+      const n = all.indexOf(p)+1, sp = "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')";
+      return '<button class="row'+(p.key===curKey?' cur':'')+'" data-k="'+p.key+'"><span class="n mono">'+n+'</span><span class="th" style="background-image:'+sp+';background-size:80px '+(PER*40)+'px;background-position:-40px '+(-p.row*40)+'px;background-size:160px '+(PER*80)+'px;background-position:-120px '+(-p.row*80-20)+'px"></span><span class="meta">'+(review ? votePills(p.key) : pill(labels[p.key]))+'<small class="mono">'+esc(areaTxt(p))+' · '+esc(p.date_b.slice(0,10))+'</small></span></button>';
+    }).join('') || '<p class="msg" style="padding:10px">Nothing here.</p>';
+    const el = $('rows').querySelector('.cur'); if (el) el.scrollIntoView({block:'nearest'});
+  }
+
+  function renderPanel(){
+    const p = cur(); if (!p) return;
+    const l = labels[p.key];
+    document.querySelectorAll('.choice').forEach(b=> b.setAttribute('aria-pressed', String(!!l && b.dataset.k===l.label)));
+    const note = $('note'); if (document.activeElement !== note) note.value = l ? l.note||'' : '';
+    $('who').textContent = l ? ('Your label'+(l.at ? ', '+new Date(l.at).toLocaleString() : '')) : '';
+    const box = $('src');
+    if (review){ const c = consensus(p.key);
+      box.className='src'; box.innerHTML = '<div><strong>Everyone\'s labels</strong></div>'+(allAnnotators().filter(a=>a.labels[p.key]).map(a=>'<div>'+esc(a.name)+': <span style="color:var('+BY[a.labels[p.key].label].c+');font-weight:600">'+esc(BY[a.labels[p.key].label].name)+'</span>'+(a.labels[p.key].note?' <span class="msg">“'+esc(a.labels[p.key].note)+'”</span>':'')+'</div>').join('') || '<div class="msg">Nobody has labelled this yet.</div>')+(c?'<div class="msg">Merged: '+esc(c.tie?'tie':BY[c.label].name)+(c.n>1?' · agreement '+Math.round(c.agree*100)+'%':'')+'</div>':'')+'<div class="msg">Flagged by: '+(p.src||[]).map(x=>esc(SRC_NAMES[x]||x)).join(', ')+'</div>'; }
+    else if (!l){ box.className = 'src hidden-call'; box.textContent = 'Who flagged this stays hidden until you choose, so the comparison stays blind.'; }
+    else { box.className = 'src'; box.innerHTML = '<div>Flagged by</div>'+(p.src||[]).map(s=>'<strong>'+esc(SRC_NAMES[s]||s)+'</strong>').join('') + (p.queue==='B' ? '<div class="msg">Random sample from below the cut-off.</div>' : ''); }
+    $('fSc').textContent = !l ? 'shown after you choose' : (p.score!=null ? p.score.toFixed(3) : 'not scored');
+    $('fA').textContent = p.date_a; $('fB').textContent = p.date_b; $('fId').textContent = p.key; $('fAr').textContent = areaTxt(p);
+    renderLocator();
+  }
+
+  let bounds = null;
+  function renderLocator(){
+    if (!bounds){ const xs = points.map(p=>p.lon), ys = points.map(p=>p.lat); bounds = {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
+    const k = Math.cos(43.31*Math.PI/180), w = (bounds.x1-bounds.x0)*k, h = bounds.y1-bounds.y0, s = 180/Math.max(w,h);
+    const ox = 10+(180-w*s)/2, oy = 10+(180-h*s)/2, pos = p => [ox+(p.lon-bounds.x0)*k*s, oy+(bounds.y1-p.lat)*s];
+    const p0 = cur();
+    let out = inQueue(queue).map(p=>{ const [x,y]=pos(p); const l=labels[p.key]; return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.2" fill="'+(l?'var('+BY[l.label].c+')':'var(--muted)')+'" fill-opacity="'+(l?1:.45)+'"/>'; }).join('');
+    if (p0){ const [x,y]=pos(p0); out += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6" fill="none" stroke="var(--accent)" stroke-width="2"/>'; }
+    $('loc').innerHTML = out;
+  }
+
+  function renderViewer(){
+    const p = cur();
+    if (!p){ $('title').textContent = 'No candidate selected'; return; }
+    const all = inQueue(p.queue);
+    $('title').textContent = (p.queue==='A'?'Candidate':'Random sample')+' · '+(all.indexOf(p)+1)+' of '+all.length;
+    $('coords').textContent = p.lat.toFixed(6)+', '+p.lon.toFixed(6);
+    $('dA').textContent = p.date_a; $('dB').textContent = p.date_b;
+    for (const id of ['bxA','bxB']){ const r=$(id); const [x0,y0,x1,y1]=p.box; r.setAttribute('x',x0-4); r.setAttribute('y',y0-4); r.setAttribute('width',x1-x0+8); r.setAttribute('height',y1-y0+8); r.style.display = showBox ? '' : 'none'; }
+    $('gmaps').href = 'https://www.google.com/maps/@'+p.lat+','+p.lon+',120m/data=!3m1!1e3';
+    $('pair').classList.toggle('flip', flip);
+    $('paneA').hidden = flip;
+    const wA = $('frA').clientWidth || 400, wB = $('frB').clientWidth || 400;
+    bg($('imA'), p, 0, wA, wA); bg($('imB'), p, flip && peek ? 0 : 1, wB, wB);
+    if (flip){ $('paneB').querySelector('.tag').textContent = peek ? '2025' : '2026'; $('paneB').querySelector('.cap b').textContent = peek ? 'Before (holding Space)' : 'After'; $('dB').textContent = peek ? p.date_a : p.date_b; }
+    else { $('paneB').querySelector('.tag').textContent = '2026'; $('paneB').querySelector('.cap b').textContent = 'After'; }
+    for (const f of ['frA','frB']) $(f).classList.toggle('zoom', zoom);
+    $('zoomBtn').setAttribute('aria-pressed', String(zoom)); $('flipBtn').setAttribute('aria-pressed', String(flip)); $('boxBtn').setAttribute('aria-pressed', String(showBox));
+    const metres = zoom ? 10 : 20;
+    document.querySelectorAll('.frame').forEach(fr=>{ if (!fr.clientWidth) return; fr.querySelector('.stxt').textContent = metres+' m'; fr.querySelector('.sbar').style.width = (metres/GSD/SPAN*fr.clientWidth*(zoom?2:1)).toFixed(0)+'px'; });
+  }
+
+  function renderAll(){ renderProgress(); renderList(); renderViewer(); renderPanel(); renderSaveBox(); if (isAdmin) renderAdmin(); }
+  function go(key){ curKey = key; renderAll(); }
+  function step(d){ const list = inQueue(queue); if (!list.length) return; let i = list.findIndex(p=>p.key===curKey); i = Math.max(0, Math.min(list.length-1, i+d)); go(list[i].key); }
+  function nextTodo(){
+    const list = inQueue(queue); const i = list.findIndex(p=>p.key===curKey);
+    const rest = list.slice(i+1).concat(list.slice(0,i+1)).find(p=>!labels[p.key] && p.key!==curKey);
+    if (rest) go(rest.key); else step(1);
+  }
+  function choose(k){
+    const p = cur(); if (!p) return;
+    const prev = labels[p.key]; if (prev && prev.label === k) return;
+    writeLabel(p.key, {label:k, note: prev ? prev.note||'' : $('note').value.trim(), at: new Date().toISOString()});
+    if ($('auto').checked) setTimeout(nextTodo, 180);
+  }
+  function setQueue(q){
+    queue = q; $('tabA').setAttribute('aria-pressed', String(q==='A')); $('tabB').setAttribute('aria-pressed', String(q==='B'));
+    const list = inQueue(q); const first = list.find(p=>!labels[p.key]) || list[0]; go(first ? first.key : null);
+  }
+
+  const q = v => { v = v==null ? '' : String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  const toCsv = rows => { if (!rows.length) return ''; const cols = Object.keys(rows[0]); return [cols.join(',')].concat(rows.map(o=>cols.map(c=>q(o[c])).join(','))).join('\n'); };
+  function baseProps(p){ return {key:p.key, queue:p.queue==='A'?'candidates':'random_sample', lon:p.lon, lat:p.lat, box_area_m2:p.area_m2??'', flagged_by:(p.src||[]).join('+'), detector_score:p.score??'', fewshot_score:p.fs_score??'', image_2025:p.date_a, image_2026:p.date_b}; }
+  function myFile(){
+    return JSON.stringify({tool:TOOL, version:TOOL_V, project:'Talgar construction 2025-05 vs 2026-03', annotator:{id: me.id, name: me.name||''}, exported_at:new Date().toISOString(), labels}, null, 1);
+  }
+  function myCsv(){ return toCsv(points.filter(p=>labels[p.key]).map(p=>{ const l=labels[p.key], c=BY[l.label]; return Object.assign(baseProps(p), {annotator:me.name||'', label:l.label, label_name:c.name, new_building:c.bld??'', any_construction:c.any??'', note:l.note||'', labelled_at:l.at||''}); })); }
+  function mergedRows(){
+    return points.map(p=>{ const c = consensus(p.key); if (!c) return null; const cl = c.tie ? null : BY[c.label];
+      const props = Object.assign(baseProps(p), {n_labels:c.n, merged_label:c.label, merged_name: c.tie?'tie':cl.name, agreement:+c.agree.toFixed(2),
+        new_building: cl && cl.bld!=null ? cl.bld : '', any_construction: cl && cl.any!=null ? cl.any : ''});
+      for (const k of CLASSES) props['votes_'+k.k] = c.votes[k.k]||0;
+      return {p, props}; }).filter(Boolean);
+  }
+  function mergedGeo(){ return JSON.stringify({type:'FeatureCollection', features: mergedRows().map(({p,props})=>({type:'Feature', properties:props, geometry:{type:'Polygon', coordinates:[p.box_ll]}}))}); }
+  function longCsv(){ const out=[]; for (const a of allAnnotators()) for (const k in a.labels){ const p=byKey[k], l=a.labels[k]; if (!p) continue; out.push(Object.assign({annotator:a.name, annotator_kind:a.kind}, baseProps(p), {label:l.label, note:l.note||'', labelled_at:l.at||''})); } return toCsv(out); }
+
+  async function download(filename, text, mime, msgEl){
+    const msg = msgEl || $('exMsg');
+    try{
+      const d = await window.claude?.use?.('downloads');
+      if (!d){ msg.textContent = 'Downloads are not available here. Use Copy as CSV.'; return; }
+      await d.save({filename, data: new Blob([text], {type:mime})});
+      msg.textContent = 'Saved '+filename+'.';
+    }catch(e){ msg.textContent = 'The download was not saved. Use Copy as CSV instead.'; }
+  }
+
+  // ---------- reading label files (untrusted: only known keys and classes are kept) ----------
+  function parseCsv(text){
+    const rows=[]; let row=[], f='', inq=false;
+    for (let i=0;i<text.length;i++){ const ch=text[i];
+      if (inq){ if (ch==='"'){ if (text[i+1]==='"'){ f+='"'; i++; } else inq=false; } else f+=ch; }
+      else if (ch==='"') inq=true; else if (ch===','){ row.push(f); f=''; } else if (ch==='\n'||ch==='\r'){ if (ch==='\r'&&text[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f=''; } else f+=ch; }
+    if (f || row.length){ row.push(f); rows.push(row); }
+    const h = rows.shift()||[]; return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((c,i)=>[c.trim(), r[i]])));
+  }
+  async function readLabelsFile(file){
+    if (file.size > 5e6) throw new Error('File is larger than 5 MB.');
+    const text = await file.text();
+    let name = '', id = '', raw = {};
+    if (/^\s*\{/.test(text)){
+      const j = JSON.parse(text);
+      if (j.tool !== TOOL) throw new Error('Not a labels file from this tool.');
+      name = String(j.annotator && j.annotator.name || '').slice(0,60); id = String(j.annotator && j.annotator.id || '').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40); raw = j.labels || {};
+    } else {
+      for (const r of parseCsv(text)){ if (r.key && r.label) raw[r.key] = {label:r.label, note:r.note||'', at:r.labelled_at||null}; if (!name && r.annotator) name = String(r.annotator).slice(0,60); }
+    }
+    const lab = cleanMap(raw), skipped = Object.keys(raw).length - Object.keys(lab).length;
+    return {name, id, labels: lab, skipped, file: file.name};
+  }
+
+  // ---------- admin panel ----------
+  let pending = [], confirmDel = null;
+  function renderAdmin(){
+    $('adminBox').hidden = !isAdmin; $('fDis').hidden = !isAdmin;
+    if (!isAdmin) return;
+    const anns = allAnnotators(), keys = new Set(); anns.forEach(a=>Object.keys(a.labels).forEach(k=>keys.add(k)));
+    let multi = 0, agreeSum = 0, agreeN = 0, newB = 0;
+    keys.forEach(k=>{ const c=consensus(k); if (c && c.n>1){ multi++; agreeSum+=c.agree; agreeN++; } if (c && !c.tie && BY[c.label] && BY[c.label].any===1) newB++; });
+    $('sumBox').innerHTML = '<div><strong>'+anns.length+'</strong> annotators · <strong>'+keys.size+'</strong> of '+points.length+' candidates labelled</div>'
+      + '<div class="msg">'+multi+' labelled by 2 or more'+(agreeN?' · mean agreement '+Math.round(100*agreeSum/agreeN)+'%':'')+' · '+newB+' merged as construction</div>'
+      + (shared ? '' : '<div class="msg">The shared copy is not reachable, so only your own labels and files you add now are counted.</div>');
+    $('annList').innerHTML = anns.map(a=>'<div class="ann"><span>'+esc(a.name)+' <small>'+(a.kind==='import'?'file':a.kind==='me'?'':'shared copy')+'</small></span><span class="mono">'+Object.keys(a.labels).length+'</span>'+(a.kind==='import' ? (confirmDel===a.id ? '<span><button class="linkbtn" data-del="'+esc(a.id)+'">Remove</button> · <button class="linkbtn" data-cancel="1">Keep</button></span>' : '<button class="linkbtn" data-ask="'+esc(a.id)+'">Remove…</button>') : '<span></span>')+'</div>').join('');
+    $('impPreview').innerHTML = pending.length ? pending.map(f=>esc(f.file)+': '+Object.keys(f.labels).length+' labels from '+esc(f.name||'unnamed')+(f.skipped?' ('+f.skipped+' skipped)':'')).join('<br>')+'<br><button class="btn" id="impGo" style="margin-top:6px">Add '+pending.length+' file'+(pending.length>1?'s':'')+'</button>' : '';
+    const go = $('impGo'); if (go) go.onclick = addImports;
+  }
+  async function addImports(){
+    const msg = $('admMsg'); let ok = 0;
+    for (const f of pending){
+      if (f.id && others[f.id] && others[f.id].kind==='user'){ msg.textContent = (f.name||f.file)+' is already in the shared copy, skipped.'; continue; }
+      const docId = 'imp-'+(f.id || ((f.name||f.file).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30)+'-'+Math.random().toString(36).slice(2,7)));
+      const rec = {name: f.name || f.file.replace(/\.[^.]+$/,'').slice(0,60), labels: f.labels, importedAt: new Date().toISOString()};
+      if (shared){ try{ await db.doc('annotations/'+docId).set(rec); ok++; }catch(e){ msg.textContent = 'Could not add '+f.file+' to the shared copy.'; } }
+      else { others[docId] = Object.assign({kind:'import'}, rec); ok++; }
+    }
+    pending = []; $('impFiles').value = ''; if (ok) msg.textContent = 'Added '+ok+' file'+(ok>1?'s':'')+'.'; renderAll(); renderAdmin();
+  }
+
+  $('choices').innerHTML = CLASSES.map(c=>'<button class="choice" data-k="'+c.k+'" style="--c:var('+c.c+')" aria-pressed="false"><span class="sw"></span><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.hint)+'</small></span><kbd>'+c.key+'</kbd></button>').join('');
+  $('choices').addEventListener('click', e=>{ const b=e.target.closest('.choice'); if (b) choose(b.dataset.k); });
+  $('rows').addEventListener('click', e=>{ const b=e.target.closest('.row'); if (b) go(b.dataset.k); });
+  $('tabA').onclick = ()=>setQueue('A'); $('tabB').onclick = ()=>setQueue('B');
+  document.querySelectorAll('[data-s]').forEach(b=> b.onclick = ()=>{ sortBy=b.dataset.s; document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); try{ localStorage.setItem(LS_KEY+'-sort', sortBy); }catch(e){} setQueue(queue); $('rows').scrollTop = 0; });
+  try{ const sv = localStorage.getItem(LS_KEY+'-sort'); if (sv==='area'||sv==='rank'){ sortBy=sv; document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.s===sv))); } }catch(e){}
+  document.querySelectorAll('[data-f]').forEach(b=> b.onclick = ()=>{ filter=b.dataset.f; document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); renderList(); });
+  $('prev').onclick = ()=>step(-1); $('next').onclick = ()=>step(1);
+  $('zoomBtn').onclick = ()=>{ zoom=!zoom; renderViewer(); };
+  $('flipBtn').onclick = ()=>{ flip=!flip; renderViewer(); };
+  $('boxBtn').onclick = ()=>{ showBox=!showBox; renderViewer(); };
+  $('note').addEventListener('change', ()=>{ const p=cur(); if(!p) return; const l=labels[p.key]; const v=$('note').value.trim();
+    if (!l){ $('who').textContent='Choose a class to save the note.'; return; }
+    if ((l.note||'') !== v) writeLabel(p.key, Object.assign({}, l, {note:v, at:new Date().toISOString()})); });
+  const slug = s => (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+  $('dlMine').onclick = ()=>download('talgar_labels_'+(slug(me.name)||'mine')+'.json', myFile(), 'application/json');
+  $('cpMine').onclick = async ()=>{ try{ await navigator.clipboard.writeText(myCsv()); $('exMsg').textContent='CSV copied. Paste it into a spreadsheet or an email.'; }catch(e){ $('exMsg').textContent='Copy was blocked by the browser.'; } };
+  $('myName').addEventListener('change', ()=>{ me.name = $('myName').value.trim().slice(0,60); lsSet(LS_KEY+'-me', me); scheduleWrite(); renderAdmin(); });
+  $('loadMine').addEventListener('change', async e=>{ const f=e.target.files[0]; if (!f) return;
+    try{ const r = await readLabelsFile(f); const n = mergeIn(r.labels); lsSave(); renderAll(); scheduleWrite(); $('exMsg').textContent = 'Loaded '+Object.keys(r.labels).length+' labels, '+n+' new or newer than yours.'; }
+    catch(err){ $('exMsg').textContent = 'Could not read '+f.name+': '+(err.message||'unknown format')+'.'; }
+    e.target.value=''; });
+  $('impFiles').addEventListener('change', async e=>{ pending = []; const msg=$('admMsg'); msg.textContent='';
+    for (const f of e.target.files){ try{ pending.push(await readLabelsFile(f)); }catch(err){ msg.textContent = 'Could not read '+f.name+': '+(err.message||'unknown format')+'.'; } }
+    renderAdmin(); });
+  $('annList').addEventListener('click', async e=>{ const t=e.target;
+    if (t.dataset.ask){ confirmDel = t.dataset.ask; renderAdmin(); }
+    else if (t.dataset.cancel){ confirmDel = null; renderAdmin(); }
+    else if (t.dataset.del){ const id=t.dataset.del; confirmDel=null;
+      if (shared){ try{ await db.doc('annotations/'+id).delete(); }catch(err){ $('admMsg').textContent='Could not remove it.'; } } else { delete others[id]; renderAll(); }
+      renderAdmin(); } });
+  $('review').addEventListener('change', ()=>{ review = $('review').checked; renderAll(); });
+  $('dlMergedGeo').onclick = ()=>download('talgar_construction_merged.geojson', mergedGeo(), 'application/geo+json', $('admMsg'));
+  $('dlMergedCsv').onclick = ()=>download('talgar_construction_merged.csv', toCsv(mergedRows().map(r=>r.props)), 'text/csv', $('admMsg'));
+  $('dlLong').onclick = ()=>download('talgar_construction_all_labels.csv', longCsv(), 'text/csv', $('admMsg'));
+  window.addEventListener('resize', renderViewer);
+  document.addEventListener('keydown', e=>{
+    if (e.target.matches('textarea, input')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const c = CLASSES.find(x=>x.key===e.key);
+    if (c){ choose(c.k); e.preventDefault(); return; }
+    if (e.key==='ArrowRight' || e.key==='j'){ step(1); e.preventDefault(); }
+    else if (e.key==='ArrowLeft' || e.key==='k'){ step(-1); e.preventDefault(); }
+    else if (e.key==='z' || e.key==='Z'){ zoom=!zoom; renderViewer(); }
+    else if (e.key==='f' || e.key==='F'){ flip=!flip; renderViewer(); }
+    else if (e.key==='b' || e.key==='B'){ showBox=!showBox; renderViewer(); }
+    else if (e.key===' ' && flip){ if (!peek){ peek=true; renderViewer(); } e.preventDefault(); }
+    else if (e.key==='0' || e.key==='Backspace'){ const p=cur(); if (p && labels[p.key]) writeLabel(p.key, null); e.preventDefault(); }
+  });
+  document.addEventListener('keyup', e=>{ if (e.key===' ' && peek){ peek=false; renderViewer(); } });
+
+  labels = lsLoad();
+  me = lsGet(LS_KEY+'-me', null) || {id: 'b'+Math.random().toString(36).slice(2,12), name:''};
+  lsSet(LS_KEY+'-me', me); $('myName').value = me.name || '';
+  fetch('points.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(data=>{
+    points = data; byKey = Object.fromEntries(points.map(p=>[p.key,p])); labels = cleanMap(labels); setQueue('A'); renderSaveBox(); renderAdmin(); connect();
+  }).catch(()=>{ $('title').textContent = 'The candidate list did not load. Reload the page.'; });
+})();
+</script>

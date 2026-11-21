@@ -1,0 +1,12 @@
+data/
+dist/
+inputs/
+*.npy
+*.pkl
+*.tif
+tiles/
+chips/
+test/tool_admin.png
+test/carol_export.json
+__pycache__/
+.DS_Store

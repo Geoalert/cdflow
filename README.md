@@ -1,80 +1,65 @@
-# Construction Check
+# cdflow
 
-A blind labelling tool for verifying change candidates (new construction) between two image dates. Labellers see a before/after pair per candidate, pick a class with one key, and their labels are collected and merged into a GeoJSON training set.
+**Label changes between two image dates, at map scale.** cdflow is an open-source labelling tool for change detection. It shows a before/after pair for each change candidate, takes one keystroke per label, keeps the comparison blind, and merges several annotators by majority vote into a GeoJSON training set.
 
-First project: **Talgar, Kazakhstan** — ESRI Wayback May 2025 (WV02) vs March 2026 (LG04), candidates from a change detector and from Mapflow few-shot (SAM3) run on both dates.
-Live tool: https://claude.ai/artifact/ArZTh7bYC1S1QrYc2StuLb
+Generic labelling tools work on one image at a time and get awkward over large map coverage. cdflow is built around the change workflow: candidates from two dates, a pair per candidate, flipping between dates, zoom, a locator map, and a random control sample for the changes the candidates missed.
 
-## Layout
+## How it works
+
+1. **Imagery.** Two georeferenced images of the same area (GeoTIFF or COG, any CRS). Or use your [Mapflow](https://mapflow.ai) *My imagery* through the Mapflow MCP (needs a Mapflow account).
+2. **Candidates.** Run a detector on each date and compare the two layers with `cdflow diff`. With Mapflow, run one processing per date in the same project and export both results. Any GeoJSON of candidates works too.
+3. **Chips.** `cdflow chips` cuts a before/after chip around each candidate and packs them for the app.
+4. **Label.** `cdflow build` and `cdflow serve`, then label in the browser. Export your labels, or collect several people's files and merge them.
+5. **Train and scale** (roadmap). Turn the merged labels into a change classifier and run it at scale in Mapflow.
+
+## Quickstart with your own images
+
+```bash
+pip install -e .
+cdflow diff  buildings_2024.geojson buildings_2025.geojson -o candidates.geojson
+cdflow chips image_2024.tif image_2025.tif candidates.geojson -o my-project --random-checks 50 \
+             --date-a 2024-03-05 --date-b 2025-10-29
+cp samples/talgar-construction/project.json my-project/   # then edit title, dates, classes
+cdflow build my-project -o dist/my-project
+cdflow serve dist/my-project                              # http://localhost:8765
 ```
-tool/index.html          the page (single file, no build step)
-capabilities.json        artifact runtime capabilities (db rules, downloads, user)
-projects/<name>/         per-project data: points.json + sprites/sNN.jpg
-scripts/                 imagery + candidate pipeline (Python)
-scripts/assemble.sh      tool + one project -> dist/<name>/ (what gets published)
-test/mock_harness.js     Playwright test with a mock shared db
+
+See [docs/project-config.md](docs/project-config.md) for `project.json` and [docs/label-format.md](docs/label-format.md) for the files.
+
+## Samples
+
+| Sample | Change | Imagery | Candidates |
+|---|---|---|---|
+| [talgar-construction](samples/talgar-construction) | New construction, Talgar (Kazakhstan) | Esri Wayback, May 2025 vs March 2026, ~0.43 m | Roof-diff detector + Mapflow few-shot (SAM3), 560 candidates, labels included |
+
+Samples hold configuration, candidates and labels only. Imagery is never stored in the repository: each sample explains how to rebuild its chips.
+
+## Repository layout
+
+```
+app/          the labelling tool (one static HTML file, no build step)
+cdflow/       Python package and CLI: diff, chips, build, serve
+samples/      worked cases (config + candidates, no imagery)
+docs/         configuration, file formats, Mapflow
+tests/        pytest + a browser test with a mock shared database
 ```
 
-## Run locally
+## Using it with Mapflow
+
+[Mapflow](https://mapflow.ai) adds imagery management (My imagery, Geoalert and commercial imagery), baseline models (buildings, roads, forest and more), and SAM3 and few-shot runs to generate candidates or pseudo-labels. See [docs/mapflow.md](docs/mapflow.md).
+
+## Hosted mode
+
+The same page runs as a claude.ai artifact with a shared database (`app/capabilities.json`): each annotator's labels are saved under their id, and the owner gets a **Collect and merge** panel. Outside claude.ai, labels stay in the browser and are exported as files.
+
+## Tests
+
+```bash
+pip install -e .[dev] && pytest
+cdflow build samples/talgar-construction -o dist/talgar-construction && cdflow serve dist/talgar-construction &
+node tests/mock_harness.js     # needs playwright
 ```
-scripts/assemble.sh talgar
-python3 -m http.server 8765 -d dist/talgar     # open http://localhost:8765
-```
-Outside claude.ai there is no shared db, so labels stay in the browser; export/import still works.
 
-## Publish as an artifact
-Publish the files of `dist/<name>/` (`index.html`, `points.json`, `sprites/*.jpg`) with the capabilities in `capabilities.json`.
-- Org members save automatically to `annotations/<their id>`; only they and the owner/editors can read it.
-- Visitors outside the org have view access only: they label in the browser and send **Export my labels** files.
-- Owner/editors get **Collect and merge**: import files, review votes and disagreements, export Merged GeoJSON / Merged CSV / long CSV.
-- Merge = majority vote ignoring "Can't tell"; ties are labelled `tie`.
+## Licence
 
-## New project
-1. Change in `tool/index.html`: `<title>`, header texts, `LS_KEY`, `TOOL`, `SRC_NAMES`, `GSD`, and `CLASSES` if needed.
-2. Produce `projects/<name>/points.json` and sprites (see below).
-3. `scripts/assemble.sh <name>`, test, publish.
-
-### points.json (one item per candidate)
-| field | meaning |
-|---|---|
-| key | unique id (`c0123` detector, `m0045` few-shot) |
-| queue | `A` main candidates, `B` random sample of the rest |
-| lon, lat | chip centre |
-| box | `[x0,y0,x1,y1]` in the 320 px chip |
-| box_ll | lon/lat ring of the box (GeoJSON export) |
-| area_m2 | box area, for "Largest first" |
-| src | `["detector"]`, `["mapflow"]` or both (hidden from labellers until they answer) |
-| score, fs_score, grp, half | method scores / groups |
-| date_a, date_b | `YYYY-MM-DD SENSOR` per location |
-| sp, row | sprite sheet index and row |
-
-Chips are 640×320 JPEG (left = date A, right = date B, 320 px around the box); 30 chips per sprite sheet (640 × 9600).
-
-## Pipeline (Talgar)
-Set `CC_DATA` to a data folder (default `data/talgar/`, git-ignored). Constants (AOI tiles, zoom) are in `scripts/common.py`.
-
-| step | script | output |
-|---|---|---|
-| download Wayback tiles (releases 20512, 63116, z18) | dl.py | tiles/ |
-| mosaic | mosaic.py | a.npy, b.npy |
-| align 2025 onto 2026 (phase correlation shift field) | reg.py | FX/FY.npy, aw.npy |
-| ResNet-18 layer3 features | feat.py | F_b.npy, F_aw.npy |
-| KMeans 40 clusters, roof/tree detectors | clus.py, roof.py | clus_*, roof_*, tree_* |
-| candidates (roof 2026 × no roof 2025) | cand.py | cands.json |
-| chips + points.json | build_tool.py | tool/ |
-| GeoTIFFs for Mapflow | geotiff.py | talgar_*.tif |
-| Mapflow few-shot diff (new = overlap < 20%) | fsdiff.py, fewshot_diff.py | fs/new_*.json |
-| mix few-shot-only flags in blind, build sprites | merge_fs.py | points.json, sprites/ |
-
-`meta.json` / `meta_b_grid.json` (capture dates per location) come from each Wayback release's `metadataLayerUrl` (`SRC_DATE`, `SRC_DESC`). Mapflow runs were done through Mapflow MCP (text query building/house/roof + 12 wand examples) on mosaics 5b24f96e… (2026) and f41e4ac3… (2025).
-
-## Test
-```
-npm i -g playwright && npx playwright install chromium
-scripts/assemble.sh talgar && python3 -m http.server 8765 -d dist/talgar &
-node test/mock_harness.js
-```
-Simulates two annotators and one imported file against a mock db and checks merge, agreement and the admin panel.
-
-## Licences / attribution
-Imagery: Esri World Imagery Wayback (Esri, Maxar, Earthstar Geographics and the GIS user community). Sprites in `projects/talgar/` are derived from it; check Esri terms before redistributing.
+Code: MIT. Imagery used by the samples belongs to its providers (see each sample's README) and is not redistributed here.

@@ -1,10 +1,13 @@
-<title>Talgar Construction Check</title>
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cdflow</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: candidate list | 2025 vs 2026 pair | decision panel. Keyboard-first verification of new construction. */
+/* Layout: candidate list | date A vs date B pair | decision panel. Keyboard-first verification of change candidates. */
 :root{
   --bg:#f3f4f6; --surface:#ffffff; --ink:#16181d; --muted:#5d6470; --line:#dde0e6;
   --accent:#b0127a; --accent-soft:#f8e3f0;
@@ -131,8 +134,8 @@ input[type=file]{font-size:12px;max-width:100%}
 
 <header>
   <div>
-    <h1>Talgar construction check</h1>
-    <div class="sub">Was this built between May 2025 and March 2026? Compare the two dates and pick one class.</div>
+    <h1 id="hTitle">Change check</h1>
+    <div class="sub" id="hSub">Compare the two dates and pick one class.</div>
   </div>
   <div class="progress">
     <div class="prog"><div class="lbl"><span>Candidates</span><span class="mono" id="pA">0 / 0</span></div><div class="bar"><i id="bA"></i></div></div>
@@ -168,11 +171,11 @@ input[type=file]{font-size:12px;max-width:100%}
     <div class="pair" id="pair">
       <div class="pane" id="paneA">
         <div class="cap"><b>Before</b><span class="mono" id="dA"></span></div>
-        <div class="frame" id="frA"><div class="zoomer"><div class="img" id="imA"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxA" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag" id="tagA">2025</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
+        <div class="frame" id="frA"><div class="zoomer"><div class="img" id="imA"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxA" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag" id="tagA">A</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
       </div>
       <div class="pane" id="paneB">
         <div class="cap"><b>After</b><span class="mono" id="dB"></span></div>
-        <div class="frame" id="frB"><div class="zoomer"><div class="img" id="imB"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxB" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag">2026</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
+        <div class="frame" id="frB"><div class="zoomer"><div class="img" id="imB"></div><svg viewBox="0 0 320 320" aria-hidden="true"><rect id="bxB" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div><span class="tag">B</span><div class="scale"><i class="sbar"></i><span class="stxt">20 m</span></div></div>
       </div>
     </div>
     <div class="vbar">
@@ -184,7 +187,7 @@ input[type=file]{font-size:12px;max-width:100%}
       <span class="spacer"></span>
       <a id="gmaps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
     </div>
-    <div class="legend" id="legend">Each view covers 139 × 139 m, north up. The dashed box is where the change was flagged; judge the building inside it. In one-frame mode, hold <kbd>Space</kbd> to see 2025.</div>
+    <div class="legend" id="legend"></div>
   </section>
 
   <aside class="panel" aria-label="Decision">
@@ -206,15 +209,15 @@ input[type=file]{font-size:12px;max-width:100%}
       <h3>Details</h3>
       <dl class="facts">
         <dt>Detector score</dt><dd class="mono" id="fSc"></dd>
-        <dt>2025 image</dt><dd class="mono" id="fA"></dd>
-        <dt>2026 image</dt><dd class="mono" id="fB"></dd>
+        <dt id="dtA">Image A</dt><dd class="mono" id="fA"></dd>
+        <dt id="dtB">Image B</dt><dd class="mono" id="fB"></dd>
         <dt>Box area</dt><dd class="mono" id="fAr"></dd>
         <dt>ID</dt><dd class="mono" id="fId"></dd>
       </dl>
     </div>
     <div>
-      <h3>Where in Talgar</h3>
-      <svg class="locator" id="loc" viewBox="0 0 200 200" role="img" aria-label="Candidate locations in Talgar"></svg>
+      <h3 id="locH">Where</h3>
+      <svg class="locator" id="loc" viewBox="0 0 200 200" role="img" aria-label="Candidate locations"></svg>
     </div>
     <div>
       <h3>Your labels</h3>
@@ -258,20 +261,33 @@ input[type=file]{font-size:12px;max-width:100%}
 
 <script>
 (function(){
-  const CLASSES = [
-    {k:'new',   key:'1', name:'New building',          hint:'Roofed building that was not there in 2025', c:'--c-new',  bld:1, any:1},
-    {k:'cons',  key:'2', name:'Under construction',    hint:'Foundation, walls or frame, no roof yet',    c:'--c-cons', bld:0, any:1},
-    {k:'ext',   key:'3', name:'Extension or new floor',hint:'Existing building grew',                     c:'--c-ext',  bld:1, any:1},
-    {k:'plot',  key:'4', name:'Cleared plot / earthworks', hint:'Ground prepared, nothing built yet',     c:'--c-plot', bld:0, any:1},
-    {k:'none',  key:'5', name:'No new construction',   hint:'Existed in 2025, hidden by trees, re-roof, snow, greenhouse, vehicles', c:'--c-none', bld:0, any:0},
-    {k:'unknown', key:'6', name:"Can't tell",          hint:'Shadow, snow, too ambiguous',               c:'--c-unk',  bld:null, any:null},
+  // Everything project-specific comes from project.json (see docs/project-config.md).
+  const DEFAULT_CLASSES = [
+    {k:'change',  key:'1', name:'Real change',  hint:'Something in the box changed between the dates', color:'new',  positive:1},
+    {k:'none',    key:'2', name:'No change',    hint:'Same object, different light, season or angle',  color:'none', positive:0},
+    {k:'unknown', key:'3', name:"Can't tell",   hint:'Shadow, cloud, too ambiguous',                    color:'unk',  positive:null},
   ];
-  const BY = Object.fromEntries(CLASSES.map(c=>[c.k,c]));
-  const SRC_NAMES = {detector:'Change detector (roof 2026, no roof 2025)', mapflow:'Mapflow few-shot (building in 2026, none in 2025)'};
-  const GSD = 0.4345, SPAN = 320;
-  const LS_KEY = 'talgar-construction-v1';
-
-  const TOOL = 'talgar-construction-check', TOOL_V = 1;
+  let CFG = {}, CLASSES = [], BY = {}, SRC_NAMES = {}, GSD = 0.5, SPAN = 320, PER = 30, LS_KEY = 'cdflow-v1', TOOL = 'cdflow', FILE = 'cdflow', LBL_A = 'A', LBL_B = 'B';
+  const TOOL_V = 1;
+  function applyConfig(c){
+    CFG = c || {};
+    CLASSES = (Array.isArray(CFG.classes) && CFG.classes.length ? CFG.classes : DEFAULT_CLASSES).map(x=>({
+      k:String(x.k), key:String(x.key), name:String(x.name), hint:String(x.hint||''),
+      c:'--c-'+String(x.color||'unk').replace(/[^a-z]/g,''), bld: x.building ?? (x.positive ?? null), any: x.positive ?? null }));
+    BY = Object.fromEntries(CLASSES.map(c=>[c.k,c]));
+    SRC_NAMES = CFG.sources || {};
+    GSD = +CFG.gsd_m || GSD; SPAN = +CFG.chip_px || SPAN; PER = +CFG.chips_per_sprite || PER;
+    LS_KEY = CFG.storage_key || ('cdflow-'+(CFG.id||'project')+'-v1'); TOOL = CFG.tool_id || ('cdflow-'+(CFG.id||'project'));
+    FILE = String(CFG.file_prefix || CFG.id || 'cdflow').replace(/[^A-Za-z0-9_-]/g,'_');
+    LBL_A = String(CFG.date_a && CFG.date_a.label || 'A'); LBL_B = String(CFG.date_b && CFG.date_b.label || 'B');
+    const title = CFG.title || 'Change check'; document.title = title; $('hTitle').textContent = title;
+    $('hSub').textContent = CFG.question || 'Compare the two dates and pick one class.';
+    $('tagA').textContent = LBL_A; document.querySelector('#paneB .tag').textContent = LBL_B;
+    $('dtA').textContent = LBL_A+' image'; $('dtB').textContent = LBL_B+' image';
+    $('locH').textContent = CFG.place ? 'Where in '+CFG.place : 'Where';
+    const m = Math.round(GSD*SPAN);
+    $('legend').innerHTML = 'Each view covers '+m+' × '+m+' m, north up. The dashed box is where the change was flagged; '+esc(CFG.focus_hint || 'judge what is inside it')+'. In one-frame mode, hold <kbd>Space</kbd> to see '+esc(LBL_A)+'.';
+  }
   let points = [], byKey = {}, labels = {}, names = {};
   let queue = 'A', filter = 'all', sortBy = 'rank', curKey = null, zoom = false, flip = false, showBox = true, peek = false;
   let db = null, userCap = null, myId = null, canWrite = true, isAdmin = false, shared = false, review = false;
@@ -380,8 +396,7 @@ input[type=file]{font-size:12px;max-width:100%}
     const tie = known.length>1 && known[0][1]===known[1][1];
     return {label: tie ? 'tie' : known[0][0], n, votes:v, agree: known[0][1]/nk, tie};
   }
-  // Chips are packed 30 to a sprite: each row is 2025 | 2026, 640 x 320 px.
-  const PER = 30;
+  // Chips are packed PER to a sprite sheet: each row is date A | date B, 2*SPAN x SPAN px.
   function bg(el, p, side, w, h){
     el.style.backgroundImage = "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')";
     el.style.backgroundSize = (2*w)+'px '+(PER*h)+'px';
@@ -438,7 +453,7 @@ input[type=file]{font-size:12px;max-width:100%}
   let bounds = null;
   function renderLocator(){
     if (!bounds){ const xs = points.map(p=>p.lon), ys = points.map(p=>p.lat); bounds = {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
-    const k = Math.cos(43.31*Math.PI/180), w = (bounds.x1-bounds.x0)*k, h = bounds.y1-bounds.y0, s = 180/Math.max(w,h);
+    const k = Math.cos(((bounds.y0+bounds.y1)/2)*Math.PI/180), w = (bounds.x1-bounds.x0)*k, h = bounds.y1-bounds.y0, s = 180/Math.max(w,h);
     const ox = 10+(180-w*s)/2, oy = 10+(180-h*s)/2, pos = p => [ox+(p.lon-bounds.x0)*k*s, oy+(bounds.y1-p.lat)*s];
     const p0 = cur();
     let out = inQueue(queue).map(p=>{ const [x,y]=pos(p); const l=labels[p.key]; return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.2" fill="'+(l?'var('+BY[l.label].c+')':'var(--muted)')+'" fill-opacity="'+(l?1:.45)+'"/>'; }).join('');
@@ -459,8 +474,8 @@ input[type=file]{font-size:12px;max-width:100%}
     $('paneA').hidden = flip;
     const wA = $('frA').clientWidth || 400, wB = $('frB').clientWidth || 400;
     bg($('imA'), p, 0, wA, wA); bg($('imB'), p, flip && peek ? 0 : 1, wB, wB);
-    if (flip){ $('paneB').querySelector('.tag').textContent = peek ? '2025' : '2026'; $('paneB').querySelector('.cap b').textContent = peek ? 'Before (holding Space)' : 'After'; $('dB').textContent = peek ? p.date_a : p.date_b; }
-    else { $('paneB').querySelector('.tag').textContent = '2026'; $('paneB').querySelector('.cap b').textContent = 'After'; }
+    if (flip){ $('paneB').querySelector('.tag').textContent = peek ? LBL_A : LBL_B; $('paneB').querySelector('.cap b').textContent = peek ? 'Before (holding Space)' : 'After'; $('dB').textContent = peek ? p.date_a : p.date_b; }
+    else { $('paneB').querySelector('.tag').textContent = LBL_B; $('paneB').querySelector('.cap b').textContent = 'After'; }
     for (const f of ['frA','frB']) $(f).classList.toggle('zoom', zoom);
     $('zoomBtn').setAttribute('aria-pressed', String(zoom)); $('flipBtn').setAttribute('aria-pressed', String(flip)); $('boxBtn').setAttribute('aria-pressed', String(showBox));
     const metres = zoom ? 10 : 20;
@@ -488,9 +503,9 @@ input[type=file]{font-size:12px;max-width:100%}
 
   const q = v => { v = v==null ? '' : String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   const toCsv = rows => { if (!rows.length) return ''; const cols = Object.keys(rows[0]); return [cols.join(',')].concat(rows.map(o=>cols.map(c=>q(o[c])).join(','))).join('\n'); };
-  function baseProps(p){ return {key:p.key, queue:p.queue==='A'?'candidates':'random_sample', lon:p.lon, lat:p.lat, box_area_m2:p.area_m2??'', flagged_by:(p.src||[]).join('+'), detector_score:p.score??'', fewshot_score:p.fs_score??'', image_2025:p.date_a, image_2026:p.date_b}; }
+  function baseProps(p){ return {key:p.key, queue:p.queue==='A'?'candidates':'random_sample', lon:p.lon, lat:p.lat, box_area_m2:p.area_m2??'', flagged_by:(p.src||[]).join('+'), detector_score:p.score??'', fewshot_score:p.fs_score??'', image_a:p.date_a, image_b:p.date_b}; }
   function myFile(){
-    return JSON.stringify({tool:TOOL, version:TOOL_V, project:'Talgar construction 2025-05 vs 2026-03', annotator:{id: me.id, name: me.name||''}, exported_at:new Date().toISOString(), labels}, null, 1);
+    return JSON.stringify({tool:TOOL, version:TOOL_V, project:CFG.title||CFG.id||'', annotator:{id: me.id, name: me.name||''}, exported_at:new Date().toISOString(), labels}, null, 1);
   }
   function myCsv(){ return toCsv(points.filter(p=>labels[p.key]).map(p=>{ const l=labels[p.key], c=BY[l.label]; return Object.assign(baseProps(p), {annotator:me.name||'', label:l.label, label_name:c.name, new_building:c.bld??'', any_construction:c.any??'', note:l.note||'', labelled_at:l.at||''}); })); }
   function mergedRows(){
@@ -507,8 +522,9 @@ input[type=file]{font-size:12px;max-width:100%}
     const msg = msgEl || $('exMsg');
     try{
       const d = await window.claude?.use?.('downloads');
-      if (!d){ msg.textContent = 'Downloads are not available here. Use Copy as CSV.'; return; }
-      await d.save({filename, data: new Blob([text], {type:mime})});
+      const blob = new Blob([text], {type:mime});
+      if (d) await d.save({filename, data: blob});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
       msg.textContent = 'Saved '+filename+'.';
     }catch(e){ msg.textContent = 'The download was not saved. Use Copy as CSV instead.'; }
   }
@@ -564,12 +580,10 @@ input[type=file]{font-size:12px;max-width:100%}
     pending = []; $('impFiles').value = ''; if (ok) msg.textContent = 'Added '+ok+' file'+(ok>1?'s':'')+'.'; renderAll(); renderAdmin();
   }
 
-  $('choices').innerHTML = CLASSES.map(c=>'<button class="choice" data-k="'+c.k+'" style="--c:var('+c.c+')" aria-pressed="false"><span class="sw"></span><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.hint)+'</small></span><kbd>'+c.key+'</kbd></button>').join('');
   $('choices').addEventListener('click', e=>{ const b=e.target.closest('.choice'); if (b) choose(b.dataset.k); });
   $('rows').addEventListener('click', e=>{ const b=e.target.closest('.row'); if (b) go(b.dataset.k); });
   $('tabA').onclick = ()=>setQueue('A'); $('tabB').onclick = ()=>setQueue('B');
   document.querySelectorAll('[data-s]').forEach(b=> b.onclick = ()=>{ sortBy=b.dataset.s; document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); try{ localStorage.setItem(LS_KEY+'-sort', sortBy); }catch(e){} setQueue(queue); $('rows').scrollTop = 0; });
-  try{ const sv = localStorage.getItem(LS_KEY+'-sort'); if (sv==='area'||sv==='rank'){ sortBy=sv; document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.s===sv))); } }catch(e){}
   document.querySelectorAll('[data-f]').forEach(b=> b.onclick = ()=>{ filter=b.dataset.f; document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); renderList(); });
   $('prev').onclick = ()=>step(-1); $('next').onclick = ()=>step(1);
   $('zoomBtn').onclick = ()=>{ zoom=!zoom; renderViewer(); };
@@ -579,7 +593,7 @@ input[type=file]{font-size:12px;max-width:100%}
     if (!l){ $('who').textContent='Choose a class to save the note.'; return; }
     if ((l.note||'') !== v) writeLabel(p.key, Object.assign({}, l, {note:v, at:new Date().toISOString()})); });
   const slug = s => (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
-  $('dlMine').onclick = ()=>download('talgar_labels_'+(slug(me.name)||'mine')+'.json', myFile(), 'application/json');
+  $('dlMine').onclick = ()=>download(FILE+'_labels_'+(slug(me.name)||'mine')+'.json', myFile(), 'application/json');
   $('cpMine').onclick = async ()=>{ try{ await navigator.clipboard.writeText(myCsv()); $('exMsg').textContent='CSV copied. Paste it into a spreadsheet or an email.'; }catch(e){ $('exMsg').textContent='Copy was blocked by the browser.'; } };
   $('myName').addEventListener('change', ()=>{ me.name = $('myName').value.trim().slice(0,60); lsSet(LS_KEY+'-me', me); scheduleWrite(); renderAdmin(); });
   $('loadMine').addEventListener('change', async e=>{ const f=e.target.files[0]; if (!f) return;
@@ -596,9 +610,9 @@ input[type=file]{font-size:12px;max-width:100%}
       if (shared){ try{ await db.doc('annotations/'+id).delete(); }catch(err){ $('admMsg').textContent='Could not remove it.'; } } else { delete others[id]; renderAll(); }
       renderAdmin(); } });
   $('review').addEventListener('change', ()=>{ review = $('review').checked; renderAll(); });
-  $('dlMergedGeo').onclick = ()=>download('talgar_construction_merged.geojson', mergedGeo(), 'application/geo+json', $('admMsg'));
-  $('dlMergedCsv').onclick = ()=>download('talgar_construction_merged.csv', toCsv(mergedRows().map(r=>r.props)), 'text/csv', $('admMsg'));
-  $('dlLong').onclick = ()=>download('talgar_construction_all_labels.csv', longCsv(), 'text/csv', $('admMsg'));
+  $('dlMergedGeo').onclick = ()=>download(FILE+'_merged.geojson', mergedGeo(), 'application/geo+json', $('admMsg'));
+  $('dlMergedCsv').onclick = ()=>download(FILE+'_merged.csv', toCsv(mergedRows().map(r=>r.props)), 'text/csv', $('admMsg'));
+  $('dlLong').onclick = ()=>download(FILE+'_all_labels.csv', longCsv(), 'text/csv', $('admMsg'));
   window.addEventListener('resize', renderViewer);
   document.addEventListener('keydown', e=>{
     if (e.target.matches('textarea, input')) return;
@@ -615,11 +629,17 @@ input[type=file]{font-size:12px;max-width:100%}
   });
   document.addEventListener('keyup', e=>{ if (e.key===' ' && peek){ peek=false; renderViewer(); } });
 
-  labels = lsLoad();
-  me = lsGet(LS_KEY+'-me', null) || {id: 'b'+Math.random().toString(36).slice(2,12), name:''};
-  lsSet(LS_KEY+'-me', me); $('myName').value = me.name || '';
-  fetch('points.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(data=>{
-    points = data; byKey = Object.fromEntries(points.map(p=>[p.key,p])); labels = cleanMap(labels); setQueue('A'); renderSaveBox(); renderAdmin(); connect();
-  }).catch(()=>{ $('title').textContent = 'The candidate list did not load. Reload the page.'; });
+  function start(cfg){
+    applyConfig(cfg);
+    $('choices').innerHTML = CLASSES.map(c=>'<button class="choice" data-k="'+c.k+'" style="--c:var('+c.c+')" aria-pressed="false"><span class="sw"></span><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.hint)+'</small></span><kbd>'+c.key+'</kbd></button>').join('');
+    try{ const sv = localStorage.getItem(LS_KEY+'-sort'); if (sv==='area'||sv==='rank'){ sortBy=sv; document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.s===sv))); } }catch(e){}
+    labels = lsLoad();
+    me = lsGet(LS_KEY+'-me', null) || {id: 'b'+Math.random().toString(36).slice(2,12), name:''};
+    lsSet(LS_KEY+'-me', me); $('myName').value = me.name || '';
+    fetch('points.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(data=>{
+      points = data; byKey = Object.fromEntries(points.map(p=>[p.key,p])); labels = cleanMap(labels); setQueue('A'); renderSaveBox(); renderAdmin(); connect();
+    }).catch(()=>{ $('title').textContent = 'The candidate list did not load. Reload the page.'; });
+  }
+  fetch('project.json').then(r=> r.ok ? r.json() : null).catch(()=>null).then(start);
 })();
 </script>

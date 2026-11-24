@@ -1,12 +1,18 @@
+# imagery and derived pixels are never committed
 data/
 dist/
 inputs/
+**/sprites/
+**/chips/
+tiles/
+*.tif
+*.tiff
 *.npy
 *.pkl
-*.tif
-tiles/
-chips/
-test/tool_admin.png
-test/carol_export.json
+# test output
+tests/tool_admin.png
+tests/carol_export.json
 __pycache__/
+.pytest_cache/
+*.egg-info/
 .DS_Store

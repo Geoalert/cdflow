@@ -1,7 +1,7 @@
 import math,numpy as np
 z=18;x0,y0,x1,y1=187269,95980,187332,96047
 import os
-P=os.environ.get('CC_DATA',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','talgar'))+'/'
+P=os.environ.get('CC_DATA',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','data','talgar-construction'))+'/'
 def px(lon,lat):
     n=2**z*256;return (lon+180)/360*n-x0*256,(1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n-y0*256
 def ll(X,Y):

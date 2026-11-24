@@ -1,5 +1,5 @@
 // Mock-db test: two annotators + an imported file + admin merge.
-// Run: scripts/assemble.sh talgar && python3 -m http.server 8765 -d dist/talgar &  then: node test/mock_harness.js (needs playwright)
+// Run: python3 -m cdflow build samples/talgar-construction -o dist/talgar-construction && python3 -m cdflow serve dist/talgar-construction &  then: node tests/mock_harness.js (needs playwright)
 const {chromium}=require('playwright');
 const mock = (uid, admin) => `
 (()=>{ const KEY='mockdb';

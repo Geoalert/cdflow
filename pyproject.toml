@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cdflow"
+version = "0.1.0"
+description = "Open-source labelling tool for change detection between two image dates"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = ["numpy", "pillow", "shapely>=2", "rasterio"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+talgar = ["opencv-python-headless", "scikit-learn", "torch", "torchvision"]
+
+[project.scripts]
+cdflow = "cdflow.cli:main"
+
+[tool.setuptools]
+packages = ["cdflow"]

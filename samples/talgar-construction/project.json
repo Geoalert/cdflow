@@ -1,0 +1,27 @@
+{
+  "id": "talgar-construction",
+  "title": "Talgar construction check",
+  "question": "Was this built between May 2025 and March 2026? Compare the two dates and pick one class.",
+  "place": "Talgar",
+  "focus_hint": "judge the building inside it",
+  "date_a": {"label": "2025", "source": "Esri Wayback release 20512 (WV02, May 2025)"},
+  "date_b": {"label": "2026", "source": "Esri Wayback release 63116 (LG04, March 2026)"},
+  "gsd_m": 0.4345,
+  "chip_px": 320,
+  "chips_per_sprite": 30,
+  "storage_key": "talgar-construction-v1",
+  "tool_id": "talgar-construction-check",
+  "file_prefix": "talgar_construction",
+  "classes": [
+    {"k": "new",     "key": "1", "name": "New building",              "hint": "Roofed building that was not there in 2025", "color": "new",  "building": 1, "positive": 1},
+    {"k": "cons",    "key": "2", "name": "Under construction",        "hint": "Foundation, walls or frame, no roof yet",    "color": "cons", "building": 0, "positive": 1},
+    {"k": "ext",     "key": "3", "name": "Extension or new floor",    "hint": "Existing building grew",                     "color": "ext",  "building": 1, "positive": 1},
+    {"k": "plot",    "key": "4", "name": "Cleared plot / earthworks", "hint": "Ground prepared, nothing built yet",         "color": "plot", "building": 0, "positive": 1},
+    {"k": "none",    "key": "5", "name": "No new construction",       "hint": "Existed in 2025, hidden by trees, re-roof, snow, greenhouse, vehicles", "color": "none", "building": 0, "positive": 0},
+    {"k": "unknown", "key": "6", "name": "Can't tell",                "hint": "Shadow, snow, too ambiguous",                "color": "unk",  "building": null, "positive": null}
+  ],
+  "sources": {
+    "detector": "Change detector (roof 2026, no roof 2025)",
+    "mapflow": "Mapflow few-shot (building in 2026, none in 2025)"
+  }
+}

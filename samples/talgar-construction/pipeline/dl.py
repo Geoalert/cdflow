@@ -3,7 +3,7 @@ z=18
 def t(lon,lat):
   n=2**z;return int((lon+180)/360*n),int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
 x0,y0=t(77.175,43.345);x1,y1=t(77.262,43.278)
-REL={'a':'20512','b':'63116'};D=__import__('os').environ.get('CC_DATA','data/talgar')+'/tiles'
+REL={'a':'20512','b':'63116'};D=__import__('os').environ.get('CC_DATA','data/talgar-construction')+'/tiles'
 def get(s,x,y):
   p=f"{D}/{s}/{x}_{y}"
   if os.path.exists(p): return

@@ -33,3 +33,25 @@ The Mapflow runs used text prompts (building, house, roof) plus 12 wand examples
 ## Licence and attribution
 
 Imagery: Esri World Imagery Wayback (Esri, Maxar, Earthstar Geographics and the GIS user community), used under Esri's terms and not redistributed here. Candidates and labels in this folder: MIT, like the code.
+
+## Labels
+
+`labels/` holds the first round of labels (one annotator, 24 November 2026): 93 candidates, all from the main queue.
+
+| file | contents |
+|---|---|
+| `georgy.json` | the labels in the app's export format; load it with "Load a labels file into my labels" |
+| `talgar_labels.geojson` | box polygons (WGS84) with `merged_label`, `new_building`, `any_construction`, `flagged_by`, scores and image dates |
+| `talgar_labels.csv` | the same fields as a table |
+
+Counts: 29 new building, 20 under construction, 2 extension, 2 cleared plot, 35 no new construction, 5 can't tell.
+
+Share of real construction (any class 1-4, "can't tell" excluded) by which method flagged the candidate:
+
+| flagged by | real / labelled |
+|---|---|
+| detector and Mapflow few-shot | 36 / 39 (92%) |
+| detector only | 15 / 34 (44%) |
+| Mapflow few-shot only | 2 / 15 (13%) |
+
+These are early numbers from one person and the random control queue is not labelled yet, so they say nothing about recall.

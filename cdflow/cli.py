@@ -2,7 +2,7 @@
 
   cdflow diff   a.geojson b.geojson -o candidates.geojson     objects that appeared or disappeared
   cdflow chips  a.tif b.tif candidates.geojson -o PROJECT_DIR  before/after chips + points.json
-  cdflow build  PROJECT_DIR -o dist/NAME                       app + project, ready to serve or publish
+  cdflow build  PROJECT_DIR -o dist/NAME [--tiles]             app + project, ready to serve or publish
   cdflow serve  dist/NAME                                      local web server on port 8765
 """
 from __future__ import annotations
@@ -32,6 +32,7 @@ def main(argv=None):
 
     b = sub.add_parser("build", help="assemble app + project into a folder")
     b.add_argument("project"); b.add_argument("-o", "--out", required=True)
+    b.add_argument("--tiles", action="store_true", help="load imagery from the XYZ tiles in project.json at runtime, no sprites")
 
     s = sub.add_parser("serve", help="serve a built folder locally")
     s.add_argument("folder"); s.add_argument("--port", type=int, default=8765)
@@ -54,7 +55,7 @@ def main(argv=None):
         print(f"{len(pts)} chips -> {a.out}/points.json, {a.out}/sprites/")
     elif a.cmd == "build":
         from .build import build
-        print(build(a.project, a.out), "ready")
+        print(build(a.project, a.out, tiles=True if a.tiles else None), "ready")
     elif a.cmd == "serve":
         import functools, http.server
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=a.folder)

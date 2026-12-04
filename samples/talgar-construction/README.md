@@ -7,11 +7,47 @@ Was a building built between May 2025 and March 2026? 560 candidates around Talg
 | Date A | Esri World Imagery Wayback release 20512, May 2025 (WorldView-2), zoom 18, ~0.43 m |
 | Date B | Esri World Imagery Wayback release 63116, March 2026 (LG04), zoom 18 |
 | Candidates | 220 from a roof-diff detector only, 200 from Mapflow few-shot (SAM3) only, 140 from both; plus 60 random places as a control |
-| Files | `project.json`, `points.json` (candidates and chip layout) |
+| Files | `project.json`, `aoi.geojson` (area), `candidates.geojson` (560 candidates, fixed order), `points.json` (chip layout), `labels/` |
 
-## Rebuilding the chips
+## Try it without downloading anything
 
-Sprites are not in git, because the imagery belongs to Esri and its providers. To rebuild them, run the original pipeline in `pipeline/` (Python, about 1 hour on a laptop, needs `pip install -e .[talgar]`):
+```bash
+python3 -m cdflow build samples/talgar-construction -o dist/talgar-tiles --tiles
+python3 -m cdflow serve dist/talgar-tiles
+```
+
+`project.json` lists the two Wayback releases as XYZ tiles, and in tile mode the browser loads them directly. This is what the [online demo](https://geoalert.github.io/cdflow/) runs. The tiles are not co-registered between dates, so the two halves can be a few pixels apart.
+
+## Reproducing the experiment
+
+The repository keeps everything except the imagery: the area (`aoi.geojson`), the 560 candidates in a fixed order (`candidates.geojson`), the chip layout (`points.json`) and the labels (`labels/`). Imagery belongs to Esri and its providers and is not redistributed, so you fetch it yourself.
+
+**1. Get the two images through Mapflow.** In [Mapflow](https://app.mapflow.ai), add each Wayback release as a custom imagery link (XYZ), use `aoi.geojson` as the area, zoom 18, and download each date as a GeoTIFF:
+
+| date | Wayback release | tile URL |
+|---|---|---|
+| A, May 2025 (WV02) | 20512 | `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/20512/{z}/{y}/{x}` |
+| B, March 2026 (LG04) | 63116 | `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/63116/{z}/{y}/{x}` |
+
+The same links let you run Mapflow models (for example Buildings) on both dates, which is how the few-shot candidates were made.
+
+**2. Rebuild the chips and open the labels.**
+
+```bash
+pip install -e .
+python3 -m cdflow chips talgar_2025.tif talgar_2026.tif samples/talgar-construction/candidates.geojson -o build/talgar
+cp -r build/talgar/sprites samples/talgar-construction/
+python3 -m cdflow build samples/talgar-construction -o dist/talgar-construction
+python3 -m cdflow serve dist/talgar-construction
+```
+
+`cdflow chips` keeps each candidate's key, queue, source and order, so the sprite layout matches `points.json` and the labels in `labels/` load onto the same candidates ("Load a labels file into my labels", then `labels/georgy.json`). Keep the committed `points.json`; the one in `build/talgar` is only a check.
+
+The original run aligned the May 2025 image onto March 2026 with phase correlation (`pipeline/reg.py`, median residual under 0.5 px). Images downloaded without that step can be shifted by a few pixels between dates. That doesn't change which candidate a label belongs to, but the two halves of a chip may not line up exactly.
+
+### The original pipeline
+
+To regenerate the candidates themselves from raw tiles, run the original pipeline in `pipeline/` (Python, about 1 hour on a laptop, needs `pip install -e .[talgar]`):
 
 | step | script | output |
 |---|---|---|

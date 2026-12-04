@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "name": "talgar-aoi", "features": [{"type": "Feature", "properties": {"name": "Talgar", "zoom": 18}, "geometry": {"type": "Polygon", "coordinates": [[[77.174835, 43.345155], [77.262726, 43.345155], [77.262726, 43.277205], [77.174835, 43.277205], [77.174835, 43.345155]]]}}]}

@@ -42,6 +42,10 @@ def build_chips(raster_a, raster_b, candidates: list[dict], out_dir: str, chip_p
                 seed: int = 7, quality: int = 82) -> list[dict]:
     """Make points.json and sprites for `candidates` (GeoJSON features in EPSG:4326).
 
+    Optional feature properties: key, queue ("A" or "B"), src (list of method names), score,
+    fs_score, date_a, date_b. Features keep their order, so a fixed candidate file always
+    gives the same sprite layout and existing labels (keyed by `key`) stay valid.
+
     Chips cover chip_px pixels of raster A at its own resolution; raster B is resampled to the
     same ground footprint, so both halves line up. `random_checks` adds that many random places
     inside the overlap of both rasters as queue B, a control sample for missed changes.
@@ -54,8 +58,10 @@ def build_chips(raster_a, raster_b, candidates: list[dict], out_dir: str, chip_p
     for n, f in enumerate(candidates):
         g = shape(f["geometry"])
         p = f.get("properties") or {}
-        items.append(dict(geom=g, queue="A", key=p.get("key") or f"c{n:04d}", src=[p.get("kind") or "candidate"],
-                          score=p.get("score")))
+        src = p.get("src") or [p.get("kind") or "candidate"]
+        items.append(dict(geom=g, queue=p.get("queue") or "A", key=p.get("key") or f"c{n:04d}",
+                          src=src if isinstance(src, list) else [src], score=p.get("score"),
+                          extra={k: p[k] for k in ("fs_score", "date_a", "date_b") if p.get(k) is not None}))
     if random_checks:
         ba = transform_geom(ds_a.crs, "EPSG:4326", mapping(_bbox(ds_a.bounds)))
         bb = transform_geom(ds_b.crs, "EPSG:4326", mapping(_bbox(ds_b.bounds)))
@@ -92,10 +98,12 @@ def build_chips(raster_a, raster_b, candidates: list[dict], out_dir: str, chip_p
         box = [round(max(px(gx0), 0)), round(max(py(gy1), 0)), round(min(px(gx1), chip_px)), round(min(py(gy0), chip_px))]
         lon, lat = g_ll.centroid.x, g_ll.centroid.y
         bx0, by0, bx1, by1 = g_ll.bounds
-        points.append(dict(key=it["key"], queue=it["queue"], lon=round(lon, 6), lat=round(lat, 6), box=box,
-                           box_ll=[[bx0, by1], [bx1, by1], [bx1, by0], [bx0, by0], [bx0, by1]],
-                           area_m2=round(area_m2(g_ll)) if g_ll.area else None, src=it["src"],
-                           score=it["score"], date_a=da, date_b=db, sp=sp, row=row))
+        pt = dict(key=it["key"], queue=it["queue"], lon=round(lon, 6), lat=round(lat, 6), box=box,
+                  box_ll=[[bx0, by1], [bx1, by1], [bx1, by0], [bx0, by0], [bx0, by1]],
+                  area_m2=round(area_m2(g_ll)) if g_ll.area else None, src=it["src"],
+                  score=it["score"], date_a=da, date_b=db, sp=sp, row=row)
+        pt.update(it.get("extra", {}))  # per-candidate dates and scores from the candidate file win
+        points.append(pt)
     if sheet is not None:
         sheet.save(os.path.join(out_dir, "sprites", f"s{sp:02d}.jpg"), quality=quality)
     with open(os.path.join(out_dir, "points.json"), "w") as f:

@@ -4,6 +4,8 @@
 
 Generic labelling tools work on one image at a time and get awkward over large map coverage. cdflow is built around the change workflow: candidates from two dates, a pair per candidate, flipping between dates, zoom, a locator map, and a random control sample for the changes the candidates missed.
 
+**Try it:** [geoalert.github.io/cdflow](https://geoalert.github.io/cdflow/) runs the Talgar sample in your browser. Labels stay in your browser; export them as a file from the panel.
+
 ## How it works
 
 1. **Imagery.** Two georeferenced images of the same area (GeoTIFF or COG, any CRS). Or use your [Mapflow](https://mapflow.ai) *My imagery* through the Mapflow MCP (needs a Mapflow account).
@@ -33,6 +35,16 @@ See [docs/project-config.md](docs/project-config.md) for `project.json` and [doc
 | [talgar-construction](samples/talgar-construction) | New construction, Talgar (Kazakhstan) | Esri Wayback, May 2025 vs March 2026, ~0.43 m | Roof-diff detector + Mapflow few-shot (SAM3), 560 candidates, labels included |
 
 Samples hold configuration, candidates and labels only. Imagery is never stored in the repository: each sample explains how to rebuild its chips.
+
+### The online demo
+
+The demo is built by [.github/workflows/pages.yml](.github/workflows/pages.yml) on every push to `main`: `cdflow build samples/talgar-construction -o _site --tiles`. In tile mode the app draws each chip from the XYZ tiles in `project.json` (here Esri World Imagery Wayback), which the visitor's browser loads from the provider, so the published site holds no imagery either. To try it locally:
+
+```bash
+cdflow build samples/talgar-construction -o dist/talgar-tiles --tiles && cdflow serve dist/talgar-tiles
+```
+
+The Wayback tiles are not co-registered, so the two dates can be a few pixels apart; the chips built from the original pipeline were aligned.
 
 ## Repository layout
 

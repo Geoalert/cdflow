@@ -66,3 +66,20 @@ def test_chips_and_build(tmp_path):
     (proj / "project.json").write_text(json.dumps({"id": "t"}))
     out = build(str(proj), str(tmp_path / "dist"))
     assert sorted(os.listdir(out)) == ["index.html", "points.json", "project.json", "sprites"]
+
+
+def test_chips_keep_candidate_file_fields(tmp_path):
+    # a fixed candidate file (like samples/talgar-construction/candidates.geojson) must give back
+    # the same keys, queues, sources and order, so published labels stay valid after a rebuild
+    _tif(tmp_path / "a.tif", "EPSG:4326", (LON - 0.002, LAT + 0.002), 0.000005, 800, 60)
+    _tif(tmp_path / "b.tif", "EPSG:4326", (LON - 0.002, LAT + 0.002), 0.000005, 800, 200)
+    props = [{"key": "c0007", "queue": "A", "src": ["detector", "mapflow"], "fs_score": 0.9, "date_a": "2025-05-06 WV02"},
+             {"key": "n0002", "queue": "B", "src": ["random"]}]
+    cands = [{"type": "Feature", "geometry": mapping(box(LON + i * 1e-4, LAT, LON + i * 1e-4 + 5e-5, LAT + 5e-5)),
+              "properties": p} for i, p in enumerate(props)]
+    with rasterio.open(tmp_path / "a.tif") as ra, rasterio.open(tmp_path / "b.tif") as rb:
+        pts = build_chips(ra, rb, cands, str(tmp_path / "proj"), chip_px=32, per_sprite=1, date_a="2025-01-01")
+    assert [(p["key"], p["queue"], p["src"], p["sp"], p["row"]) for p in pts] == \
+        [("c0007", "A", ["detector", "mapflow"], 0, 0), ("n0002", "B", ["random"], 1, 0)]
+    assert pts[0]["fs_score"] == 0.9 and pts[0]["date_a"] == "2025-05-06 WV02" and pts[1]["date_a"] == "2025-01-01"
+

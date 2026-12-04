@@ -16,5 +16,10 @@ Everything specific to a project lives in `project.json` next to `points.json`. 
 | `classes` | list of `{k, key, name, hint, color, positive, building}` | real change / no change / can't tell |
 | `sources` | display names for the values of `src` in points.json, shown after labelling | none |
 | `storage_key`, `tool_id`, `file_prefix` | override the derived names (keep old labels readable) | from `id` |
+| `tiles` | `{a, b, zoom, attribution}`: XYZ tile URLs (`{z}/{x}/{y}`) for the two dates. With `cdflow build --tiles` the app draws each chip from these tiles in the browser, so no imagery is built or hosted. Chips are `chip_px` Web Mercator pixels at `zoom`, centred on the candidate | none (sprites) |
 
 `color` is one of `new`, `cons`, `ext`, `plot`, `none`, `unk`. `positive` is 1 for a real change, 0 for no change, `null` for can't tell; merged exports use it for the `any_construction` column, and `building` for `new_building`. Keys `1`–`9` are the keyboard shortcuts.
+
+## Imagery from tiles
+
+`cdflow build` uses `sprites/` when the project has them. Without sprites, or with `--tiles`, it builds a folder that holds no imagery: the visitor's browser loads the tiles from the provider while labelling. The chip layout in `points.json` (`lon`, `lat`, `box`) must match: `box` is in pixels of a `chip_px` chip at `zoom`, centred on `lon`, `lat`. Check that the tile provider's terms allow this kind of use, and set `attribution`.

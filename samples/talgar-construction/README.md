@@ -9,6 +9,15 @@ Was a building built between May 2025 and March 2026? 560 candidates around Talg
 | Candidates | 220 from a roof-diff detector only, 200 from Mapflow few-shot (SAM3) only, 140 from both; plus 60 random places as a control |
 | Files | `project.json`, `aoi.geojson` (area), `candidates.geojson` (560 candidates, fixed order), `points.json` (chip layout), `labels/` |
 
+## Try it without downloading anything
+
+```bash
+python3 -m cdflow build samples/talgar-construction -o dist/talgar-tiles --tiles
+python3 -m cdflow serve dist/talgar-tiles
+```
+
+`project.json` lists the two Wayback releases as XYZ tiles, and in tile mode the browser loads them directly. This is what the [online demo](https://geoalert.github.io/cdflow/) runs. The tiles are not co-registered between dates, so the two halves can be a few pixels apart.
+
 ## Reproducing the experiment
 
 The repository keeps everything except the imagery: the area (`aoi.geojson`), the 560 candidates in a fixed order (`candidates.geojson`), the chip layout (`points.json`) and the labels (`labels/`). Imagery belongs to Esri and its providers and is not redistributed, so you fetch it yourself.

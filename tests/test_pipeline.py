@@ -82,3 +82,4 @@ def test_chips_keep_candidate_file_fields(tmp_path):
     assert [(p["key"], p["queue"], p["src"], p["sp"], p["row"]) for p in pts] == \
         [("c0007", "A", ["detector", "mapflow"], 0, 0), ("n0002", "B", ["random"], 1, 0)]
     assert pts[0]["fs_score"] == 0.9 and pts[0]["date_a"] == "2025-05-06 WV02" and pts[1]["date_a"] == "2025-01-01"
+

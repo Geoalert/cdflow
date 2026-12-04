@@ -267,7 +267,7 @@ input[type=file]{font-size:12px;max-width:100%}
     {k:'none',    key:'2', name:'No change',    hint:'Same object, different light, season or angle',  color:'none', positive:0},
     {k:'unknown', key:'3', name:"Can't tell",   hint:'Shadow, cloud, too ambiguous',                    color:'unk',  positive:null},
   ];
-  let CFG = {}, CLASSES = [], BY = {}, SRC_NAMES = {}, GSD = 0.5, SPAN = 320, PER = 30, LS_KEY = 'cdflow-v1', TOOL = 'cdflow', FILE = 'cdflow', LBL_A = 'A', LBL_B = 'B';
+  let CFG = {}, CLASSES = [], BY = {}, SRC_NAMES = {}, GSD = 0.5, SPAN = 320, PER = 30, LS_KEY = 'cdflow-v1', TOOL = 'cdflow', FILE = 'cdflow', LBL_A = 'A', LBL_B = 'B', TILES = null;
   const TOOL_V = 1;
   function applyConfig(c){
     CFG = c || {};
@@ -279,6 +279,7 @@ input[type=file]{font-size:12px;max-width:100%}
     GSD = +CFG.gsd_m || GSD; SPAN = +CFG.chip_px || SPAN; PER = +CFG.chips_per_sprite || PER;
     LS_KEY = CFG.storage_key || ('cdflow-'+(CFG.id||'project')+'-v1'); TOOL = CFG.tool_id || ('cdflow-'+(CFG.id||'project'));
     FILE = String(CFG.file_prefix || CFG.id || 'cdflow').replace(/[^A-Za-z0-9_-]/g,'_');
+    const T = CFG.tiles; TILES = T && T.a && T.b ? {a:String(T.a), b:String(T.b), zoom: +T.zoom || 18, attribution: String(T.attribution||'')} : null;
     LBL_A = String(CFG.date_a && CFG.date_a.label || 'A'); LBL_B = String(CFG.date_b && CFG.date_b.label || 'B');
     const title = CFG.title || 'Change check'; document.title = title; $('hTitle').textContent = title;
     $('hSub').textContent = CFG.question || 'Compare the two dates and pick one class.';
@@ -286,7 +287,7 @@ input[type=file]{font-size:12px;max-width:100%}
     $('dtA').textContent = LBL_A+' image'; $('dtB').textContent = LBL_B+' image';
     $('locH').textContent = CFG.place ? 'Where in '+CFG.place : 'Where';
     const m = Math.round(GSD*SPAN);
-    $('legend').innerHTML = 'Each view covers '+m+' × '+m+' m, north up. The dashed box is where the change was flagged; '+esc(CFG.focus_hint || 'judge what is inside it')+'. In one-frame mode, hold <kbd>Space</kbd> to see '+esc(LBL_A)+'.';
+    $('legend').innerHTML = 'Each view covers '+m+' × '+m+' m, north up. The dashed box is where the change was flagged; '+esc(CFG.focus_hint || 'judge what is inside it')+'. In one-frame mode, hold <kbd>Space</kbd> to see '+esc(LBL_A)+'.'+(TILES && TILES.attribution ? ' Imagery: '+esc(TILES.attribution)+', loaded from the provider, not stored with this tool.' : '');
   }
   let points = [], byKey = {}, labels = {}, names = {};
   let queue = 'A', filter = 'all', sortBy = 'rank', curKey = null, zoom = false, flip = false, showBox = true, peek = false;
@@ -397,10 +398,28 @@ input[type=file]{font-size:12px;max-width:100%}
     return {label: tie ? 'tie' : known[0][0], n, votes:v, agree: known[0][1]/nk, tie};
   }
   // Chips are packed PER to a sprite sheet: each row is date A | date B, 2*SPAN x SPAN px.
+  // With `tiles` in project.json the chips come from XYZ tiles instead: the browser loads the
+  // tiles around each candidate (Web Mercator, chip centred on lon/lat) and nothing is stored.
+  function tileUrl(t, z, x, y){ return String(t).replace('{z}',z).replace('{x}',x).replace('{y}',y); }
+  // CSS background layers showing chip `side` of p, scaled by s, cropped by (dx, dy) chip px
+  function chipBg(p, side, s, dx, dy){
+    if (!TILES){
+      return {image: "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')", size: (2*SPAN*s)+'px '+(PER*SPAN*s)+'px',
+              position: (-(side ? SPAN : 0)-dx)*s+'px '+(-p.row*SPAN-dy)*s+'px'};
+    }
+    const z = TILES.zoom, n = 256*Math.pow(2, z), la = p.lat*Math.PI/180;
+    const X = (p.lon+180)/360*n, Y = (1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n;
+    const x0 = X-SPAN/2+dx, y0 = Y-SPAN/2+dy, url = side ? TILES.b : TILES.a, im = [], pos = [];
+    for (let ty = Math.floor(y0/256); ty*256 < y0+SPAN; ty++) for (let tx = Math.floor(x0/256); tx*256 < x0+SPAN; tx++){
+      im.push("url('"+tileUrl(url, z, tx, ty)+"')"); pos.push(((tx*256-x0)*s).toFixed(2)+'px '+((ty*256-y0)*s).toFixed(2)+'px');
+    }
+    const sz = (256*s).toFixed(2)+'px';
+    return {image: im.join(','), size: im.map(()=>sz).join(','), position: pos.join(',')};
+  }
+  const bgCss = b => 'background-image:'+b.image+';background-size:'+b.size+';background-position:'+b.position+';background-repeat:no-repeat';
   function bg(el, p, side, w, h){
-    el.style.backgroundImage = "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')";
-    el.style.backgroundSize = (2*w)+'px '+(PER*h)+'px';
-    el.style.backgroundPosition = (side ? -w : 0)+'px '+(-p.row*h)+'px';
+    const b = chipBg(p, side, w/SPAN, 0, 0);
+    el.style.backgroundImage = b.image; el.style.backgroundSize = b.size; el.style.backgroundPosition = b.position; el.style.backgroundRepeat = 'no-repeat';
   }
   function inQueue(q){
     const l = points.filter(p=>p.queue===q);
@@ -425,12 +444,23 @@ input[type=file]{font-size:12px;max-width:100%}
     const c = consensus(key); if (!c) return '<span class="pill todo">no labels</span>';
     return '<span class="votes">'+Object.entries(c.votes).map(([k,n])=>'<span class="vote" style="color:var('+BY[k].c+')">'+n+'× '+esc(BY[k].name.split(' ')[0])+'</span>').join('')+((c.tie||c.agree<1)?'<span class="dis">disagree</span>':'')+'</span>';
   }
+  const thumbCss = p => bgCss(chipBg(p, 1, 0.5, SPAN/4, SPAN*3/8)).replace(/"/g,'&quot;');
+  // In tile mode a thumbnail costs several tile requests, so load only the ones scrolled into view.
+  let thumbObs = null;
+  function lazyThumbs(){
+    if (!('IntersectionObserver' in window)){ $('rows').querySelectorAll('.row').forEach(r=>{ const p=byKey[r.dataset.k]; if (p) r.querySelector('.th').setAttribute('style', thumbCss(p).replace(/&quot;/g,'"')); }); return; }
+    if (thumbObs) thumbObs.disconnect();
+    thumbObs = new IntersectionObserver(es=>es.forEach(e=>{ if (!e.isIntersecting) return; const r = e.target, p = byKey[r.dataset.k];
+      if (p) r.querySelector('.th').setAttribute('style', thumbCss(p).replace(/&quot;/g,'"')); thumbObs.unobserve(r); }), {root: $('rows'), rootMargin: '200px'});
+    $('rows').querySelectorAll('.row').forEach(r=>thumbObs.observe(r));
+  }
   function renderList(){
     const list = visible(), all = inQueue(queue);
     $('rows').innerHTML = list.map(p=>{
-      const n = all.indexOf(p)+1, sp = "url('sprites/s"+String(p.sp).padStart(2,'0')+".jpg')";
-      return '<button class="row'+(p.key===curKey?' cur':'')+'" data-k="'+p.key+'"><span class="n mono">'+n+'</span><span class="th" style="background-image:'+sp+';background-size:80px '+(PER*40)+'px;background-position:-40px '+(-p.row*40)+'px;background-size:160px '+(PER*80)+'px;background-position:-120px '+(-p.row*80-20)+'px"></span><span class="meta">'+(review ? votePills(p.key) : pill(labels[p.key]))+'<small class="mono">'+esc(areaTxt(p))+' · '+esc(p.date_b.slice(0,10))+'</small></span></button>';
+      const n = all.indexOf(p)+1, th = TILES ? '' : thumbCss(p);
+      return '<button class="row'+(p.key===curKey?' cur':'')+'" data-k="'+p.key+'"><span class="n mono">'+n+'</span><span class="th" style="'+th+'"></span><span class="meta">'+(review ? votePills(p.key) : pill(labels[p.key]))+'<small class="mono">'+esc(areaTxt(p))+' · '+esc(p.date_b.slice(0,10))+'</small></span></button>';
     }).join('') || '<p class="msg" style="padding:10px">Nothing here.</p>';
+    if (TILES) lazyThumbs();
     const el = $('rows').querySelector('.cur'); if (el) el.scrollIntoView({block:'nearest'});
   }
 
